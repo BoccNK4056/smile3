@@ -1,0 +1,226 @@
+/* ============================================================
+   APRILFOOLS — уродливый CSS для 1 апреля
+   Ядовитые цвета, острые углы, частицы, всё мигает
+============================================================ */
+
+body.aprilfools-mode {
+  background: linear-gradient(135deg, #ff00ff 0%, #00ff00 25%, #ffff00 50%, #ff0000 75%, #00ffff 100%);
+  background-size: 400% 400%;
+  animation: aprilBg 3s ease infinite;
+  color: #000;
+  font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
+}
+
+@keyframes aprilBg {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* ===== Острые углы везде ===== */
+body.aprilfools-mode .card,
+body.aprilfools-mode .btn,
+body.aprilfools-mode .tab,
+body.aprilfools-mode .slot,
+body.aprilfools-mode .inv-item,
+body.aprilfools-mode .modal,
+body.aprilfools-mode .stat-pill,
+body.aprilfools-mode .piggy-card,
+body.aprilfools-mode .reward-day,
+body.aprilfools-mode .quest-item,
+body.aprilfools-mode .ach-item,
+body.aprilfools-mode .acc-card,
+body.aprilfools-mode .toggle-row,
+body.aprilfools-mode .info-block,
+body.aprilfools-mode .stat-card {
+  border-radius: 0 !important;
+  border-width: 4px !important;
+  border-color: #ff00ff !important;
+  border-style: dashed !important;
+}
+
+/* ===== Ядовитые цвета ===== */
+body.aprilfools-mode .balance {
+  color: #ff00ff;
+  text-shadow: 0 0 10px #ff00ff, 0 0 20px #ffff00;
+  animation: aprilBlink 0.5s steps(2) infinite;
+}
+
+body.aprilfools-mode .stat-pill {
+  background: #00ff00 !important;
+  color: #ff0000 !important;
+  animation: aprilBlink 0.7s steps(2) infinite;
+}
+
+body.aprilfools-mode .btn {
+  background: #ffff00 !important;
+  color: #ff00ff !important;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+body.aprilfools-mode .btn:active {
+  background: #ff0000 !important;
+  color: #ffff00 !important;
+}
+
+body.aprilfools-mode .tab {
+  background: #00ffff !important;
+  color: #ff00ff !important;
+  font-weight: 900;
+}
+body.aprilfools-mode .tab.active {
+  background: #ff00ff !important;
+  color: #00ff00 !important;
+  animation: aprilBlink 0.3s steps(2) infinite;
+}
+
+body.aprilfools-mode .tabs-wrap {
+  background: #ffff00 !important;
+  border-top-color: #ff00ff !important;
+}
+
+body.aprilfools-mode .section-title {
+  color: #ff0000;
+  text-shadow: 2px 2px 0 #00ff00, -2px -2px 0 #0000ff;
+  animation: aprilBlink 0.4s steps(2) infinite;
+}
+
+/* ===== Текст ===== */
+body.aprilfools-mode .card-title,
+body.aprilfools-mode .card-sub,
+body.aprilfools-mode .buff-line,
+body.aprilfools-mode .click-hint,
+body.aprilfools-mode .ach-title,
+body.aprilfools-mode .ach-desc,
+body.aprilfools-mode .quest-title,
+body.aprilfools-mode .quest-progress,
+body.aprilfools-mode .info-text {
+  color: #000 !important;
+  text-shadow: 1px 1px 0 #ffff00;
+}
+
+body.aprilfools-mode .card-sub {
+  font-size: 13px;
+}
+
+/* ===== Смайлик ===== */
+body.aprilfools-mode #smiley {
+  animation: aprilSpin 1s linear infinite;
+  filter: drop-shadow(0 0 20px #ff00ff) drop-shadow(0 0 30px #ffff00) hue-rotate(90deg);
+}
+
+@keyframes aprilSpin {
+  0%   { transform: rotate(0deg) scale(1); }
+  50%  { transform: rotate(180deg) scale(1.3); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes aprilBlink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.5; }
+}
+
+/* ===== Визуальные 99999 (только отображение, не данные) ===== */
+body.aprilfools-mode #balance,
+body.aprilfools-mode #statClick,
+body.aprilfools-mode #statCps,
+body.aprilfools-mode .piggy-counter,
+body.aprilfools-mode .crash-mult {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+}
+
+/* ===== Частицы ===== */
+body.aprilfools-mode::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    radial-gradient(4px 4px at 10% 20%, #ff00ff, transparent),
+    radial-gradient(4px 4px at 30% 60%, #00ff00, transparent),
+    radial-gradient(4px 4px at 50% 30%, #ffff00, transparent),
+    radial-gradient(4px 4px at 70% 80%, #ff0000, transparent),
+    radial-gradient(4px 4px at 90% 50%, #00ffff, transparent),
+    radial-gradient(4px 4px at 15% 85%, #ff00ff, transparent),
+    radial-gradient(4px 4px at 85% 15%, #00ff00, transparent);
+  background-size: 100% 100%;
+  animation: aprilParticles 2s linear infinite;
+}
+
+@keyframes aprilParticles {
+  0%   { transform: translateY(0) rotate(0deg); }
+  100% { transform: translateY(-30px) rotate(360deg); }
+}
+
+/* ===== Модалки ===== */
+body.aprilfools-mode .modal-bg {
+  background: rgba(255, 0, 255, 0.6) !important;
+}
+body.aprilfools-mode .modal {
+  background: #00ff00 !important;
+  border-color: #ff00ff !important;
+}
+body.aprilfools-mode .modal-title {
+  color: #ff00ff;
+  animation: aprilBlink 0.3s steps(2) infinite;
+}
+body.aprilfools-mode .modal-desc {
+  color: #000;
+}
+
+/* ===== Тосты ===== */
+body.aprilfools-mode .toast {
+  background: #ff00ff !important;
+  color: #ffff00 !important;
+  border: 3px dashed #00ff00 !important;
+  border-radius: 0 !important;
+  animation: toastIn 0.3s ease, toastOut 0.3s ease 2.2s forwards, aprilBlink 0.4s steps(2) infinite;
+}
+
+/* ===== Поля ввода ===== */
+body.aprilfools-mode .input,
+body.aprilfools-mode .codes-row input,
+body.aprilfools-mode .bet-input-row input,
+body.aprilfools-mode .admin-input,
+body.aprilfools-mode .buy-row input {
+  background: #ffff00 !important;
+  color: #ff00ff !important;
+  border: 3px dotted #00ffff !important;
+  border-radius: 0 !important;
+  font-weight: 900;
+}
+
+/* ===== Кейсы ===== */
+body.aprilfools-mode .case-visual {
+  animation: aprilSpin 2s linear infinite, shake 2.5s infinite;
+}
+
+/* ===== Копилка ===== */
+body.aprilfools-mode .piggy-fill {
+  background: repeating-linear-gradient(45deg, #ff00ff, #ff00ff 10px, #ffff00 10px, #ffff00 20px) !important;
+  animation: aprilParticles 1s linear infinite;
+}
+
+/* ===== Toggle ===== */
+body.aprilfools-mode .toggle {
+  background: #ff0000 !important;
+  border-radius: 0 !important;
+  border: 3px solid #00ff00 !important;
+}
+body.aprilfools-mode .toggle.on {
+  background: #00ff00 !important;
+  animation: aprilBlink 0.5s steps(2) infinite;
+}
+
+/* ===== Статистика ===== */
+body.aprilfools-mode .stat-card {
+  background: #00ffff !important;
+  animation: aprilBlink 0.6s steps(2) infinite;
+}
+
+/* ===== Тема «Время» — отключаем ===== */
+body.aprilfools-mode.theme-time::before {
+  display: none;
+  }
