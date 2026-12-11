@@ -1,6 +1,5 @@
 /* ============================================================
-   RENDER MORE — games, crash, craft, cases, settings
-   + Elo, бусты, эльф, ранг
+   RENDER MORE — games, crash, craft, settings
 ============================================================ */
 
 /* ============================================================
@@ -26,7 +25,7 @@ function renderGames() {
 }
 
 /* ============================================================
-   CRASH — с бустом удачи
+   CRASH
 ============================================================ */
 let crash = { active: false, bet: 0, mult: 1, crashAt: 0, rafId: null, startTime: 0, points: [], crashed: false };
 
@@ -37,7 +36,6 @@ function renderCrash() {
     ? hist.map(m => `<span class="${m >= 2 ? 'high' : 'low'}">${m.toFixed(2)}x</span>`).join('')
     : '<span style="opacity:0.6;border-color:transparent">пока нет раундов</span>';
 
-  // Буст удачи
   const active = getActiveBoosts();
   const luckBoost = active['crash3'] ? 3 : 1;
   const luckLine = luckBoost > 1 ? `<div class="card-sub" style="text-align:center;color:#4cd964;margin-bottom:6px">🚀 Удача ×3 активна!</div>` : '';
@@ -133,15 +131,11 @@ function drawCrashChart() {
 }
 
 function generateCrashPoint() {
-  // Буст удачи — сдвигаем распределение
   const active = getActiveBoosts();
   const luck = active['crash3'] ? 3 : 1;
-
   const r = Math.random();
   if (r === 0) return CRASH_MIN_MULT;
-
   let point = (1 - CRASH_HOUSE_EDGE) / (1 - r);
-  // Удача: повышаем шанс высокого краша
   if (luck > 1) point *= (1 + (luck - 1) * 0.3);
   if (point < CRASH_MIN_MULT) point = CRASH_MIN_MULT;
   if (point > CRASH_MAX_MULT) point = CRASH_MAX_MULT;
@@ -195,6 +189,10 @@ function startCrash() {
       }
       state.crashHistory.push(crash.crashAt);
       if (state.crashHistory.length > 50) state.crashHistory.shift();
+
+      // Darkness — проигрыш с ставкой 4056
+      if (typeof onDarknessCrash === 'function') onDarknessCrash(bet, false);
+
       vibrateNotification('error');
       toast(`💥 Краш на ${crash.crashAt.toFixed(2)}x · ставка сгорела`);
       drawCrashChart();
@@ -230,7 +228,7 @@ function cashOut() {
 }
 
 /* ============================================================
-   CRAFT — рецепты + QTE-бонус + Elo
+   CRAFT
 ============================================================ */
 let craftSession = null;
 
@@ -252,11 +250,11 @@ function renderCraft() {
 
   content.innerHTML = `
     <div class="section-title">⚒️ Крафт смайлов</div>
-    <div class="craft-info">Прозрачный крафт: 100% шанс. QTE даёт бонус (7/10 → +1 смайл того же тира).<br><b>Сними обычные/gold смайлы с полки перед крафтом!</b></div>
+    <div class="craft-info">Прозрачный крафт: 100% шанс. QTE даёт бонус (7/10 → +1 смайл).<br><b>Сними нужные смайлы с полки!</b></div>
     <div class="qte-status" id="qteStatus">Выбери рецепт</div>
     <div class="craft-area" id="craftArea"></div>
     ${recipes}
-    <button class="btn" id="backGames" style="width:100%;margin-top:8px">Назад в Игры</button>
+    <button class="btn" id="backGames" style="width:100%;margin-top:8px">Назад</button>
   `;
 
   document.getElementById('backGames').addEventListener('click', () => { currentTab = 'games'; renderTabs(); applyTheme(); renderGames(); });
@@ -274,7 +272,7 @@ function startCraftRecipe(idx) {
     if (r.from === 'any') return !!SMILEYS[s];
     return SMILEYS[s]?.tier === r.from;
   });
-  if (onShelf) { toast('Сними нужные смайлы с полки перед крафтом'); return; }
+  if (onShelf) { toast('Сними нужные смайлы с полки!'); return; }
 
   const pool = state.inventory.filter(s => {
     if (r.from === 'any') return !!SMILEYS[s];
@@ -356,9 +354,8 @@ function finishCraft() {
   const isDup = state.inventory.includes(drop);
 
   if (isDup) {
-    const refund = THEMATIC_CASE_REFUND;
-    state.balance += refund;
-    toast(`Крафт: дубликат ${drop} → +${fmt(refund)}`);
+    state.balance += THEMATIC_CASE_REFUND;
+    toast(`Крафт: дубликат ${drop} → +${fmt(THEMATIC_CASE_REFUND)}`);
   } else {
     state.inventory.push(drop);
     toast(`✅ Крафт: ${drop}!`);
@@ -369,10 +366,9 @@ function finishCraft() {
     if (!state.inventory.includes(bonus)) {
       state.inventory.push(bonus);
       toast(`🎯 QTE-бонус: ${bonus}!`);
-      vibrateNotification('success');
     } else {
       state.balance += THEMATIC_CASE_REFUND;
-      toast(`🎯 QTE-бонус: дубликат ${bonus} → +${fmt(THEMATIC_CASE_REFUND)}`);
+      toast(`🎯 QTE: дубликат ${bonus} → +${fmt(THEMATIC_CASE_REFUND)}`);
     }
   } else {
     toast(`QTE: ${hits}/${total} — без бонуса`);
@@ -387,127 +383,7 @@ function finishCraft() {
 }
 
 /* ============================================================
-   CASES — + Elo, ice-whisper
-============================================================ */
-function renderCases() {
-  if (!content) return;
-
-  const caseCard = (title, emoji, drops, refund, kind, extraCls = '') => `
-    <div class="section-title" style="margin-top:14px">${title}</div>
-    <div class="card column">
-      <div class="case-visual ${extraCls}">${emoji}</div>
-      <div class="drop-pool">${drops.map(d => `<span>${d.s}${d.w ? `<span class="chance">${d.w}%</span>` : ''}</span>`).join('')}</div>
-      <div class="card-sub" style="text-align:center;margin-bottom:10px">Повторка → возврат ${fmt(refund)} ${coinIcon()}</div>
-      <button class="btn big" data-open="${kind}" style="width:100%">Открыть за ${fmt(getCasePrice(kind))} ${coinIcon()}</button>
-    </div>
-  `;
-
-  content.innerHTML = `
-    ${caseCard('📦 Обычный кейс', '🎁', NORMAL_DROPS, CASE_REFUND, 'normal')}
-    ${caseCard('🏆 Золотой кейс', '💎', GOLD_DROPS, GOLD_CASE_REFUND, 'gold', 'gold-visual')}
-    ${caseCard('🐉 Легендарный кейс', '🌟', LEGENDARY_DROPS, LEGENDARY_CASE_REFUND, 'legendary', 'legendary-visual')}
-    ${caseCard('🎭 Тематический кейс', '🎭', THEMATIC_DROPS, THEMATIC_CASE_REFUND, 'thematic')}
-    ${caseCard('🎨 Кейс с темами', '🎨', [{ s: '❄️', w: 33 }, { s: '🍁', w: 33 }, { s: '🌙', w: 34 }], THEME_CASE_REFUND, 'theme')}
-  `;
-
-  content.querySelectorAll('[data-open]').forEach(b => {
-    b.addEventListener('click', () => openCase(b.dataset.open));
-  });
-}
-
-let caseAnimating = false;
-
-function pickByWeight(drops) {
-  const total = drops.reduce((a, d) => a + d.w, 0);
-  let r = Math.random() * total;
-  for (const d of drops) {
-    if (r < d.w) return d.s;
-    r -= d.w;
-  }
-  return drops[drops.length - 1].s;
-}
-
-function openCase(kind) {
-  if (caseAnimating) return;
-  const price = getCasePrice(kind);
-  if (state.balance < price) { toast('Недостаточно средств'); return; }
-
-  caseAnimating = true;
-  state.balance -= price;
-  renderHeader();
-  vibrate('rigid');
-
-  const visualMap = { normal: '🎁', gold: '💎', legendary: '🌟', thematic: '🎭', theme: '🎨' };
-  content.innerHTML = `<div class="section-title">📦 Открываем...</div><div class="case-opening">${visualMap[kind]}</div>`;
-
-  setTimeout(() => {
-    let resultHTML = '';
-    let iceWhisper = '';
-
-    if (kind === 'theme') {
-      const notOwned = THEMES.filter(t => !state.themesOwned.includes(t));
-      if (notOwned.length === 0) {
-        const refund = getCaseRefund('theme');
-        state.balance += refund;
-        resultHTML = `<div class="case-opening">🎨</div><div class="card column"><div class="card-title" style="text-align:center">Все темы уже есть!</div><div class="card-sub" style="text-align:center">Возврат: +${fmt(refund)} ${coinIcon()}</div></div>`;
-      } else {
-        const theme = notOwned[Math.floor(Math.random() * notOwned.length)];
-        state.themesOwned.push(theme);
-        resultHTML = `<div class="case-opening">🎨</div><div class="card column"><div class="card-title" style="text-align:center">Новая тема: ${THEME_NAMES[theme]}</div><div class="card-sub" style="text-align:center">Доступна во вкладке «Настройки» → Темы</div></div>`;
-        toast(`🎨 Тема: ${THEME_NAMES[theme]}`);
-        vibrateNotification('success');
-      }
-    } else {
-      const drops = { normal: NORMAL_DROPS, gold: GOLD_DROPS, legendary: LEGENDARY_DROPS, thematic: THEMATIC_DROPS }[kind];
-      let roll = pickByWeight(drops);
-
-      // Буст дропа — шанс повысить редкость
-      const active = getActiveBoosts();
-      if (active['drop50'] && Math.random() < 0.5) {
-        // Повышаем редкость (если возможно)
-        if (kind === 'normal') roll = pickByWeight(GOLD_DROPS);
-        else if (kind === 'gold') roll = pickByWeight(LEGENDARY_DROPS);
-      }
-
-      const isDup = state.inventory.includes(roll);
-      let refund = getCaseRefund(kind);
-      if (shelfBuffs().hasBlood) refund *= 2;
-
-      if (roll === '🧊') {
-        const whisper = ICE_WHISPERS[Math.floor(Math.random() * ICE_WHISPERS.length)];
-        iceWhisper = `<div class="ice-whisper">"${whisper}"</div>`;
-      }
-
-      if (isDup) {
-        state.balance += refund;
-        resultHTML = `<div class="case-opening">${roll}</div><div class="card column"><div class="card-title" style="text-align:center">Повторка! ${roll}</div><div class="card-sub" style="text-align:center">Возврат: +${fmt(refund)} ${coinIcon()}</div>${iceWhisper}</div>`;
-        vibrateNotification('warning');
-      } else {
-        state.inventory.push(roll);
-        const meta = SMILEYS[roll];
-        resultHTML = `<div class="case-opening">${roll}</div><div class="card column"><div class="card-title" style="text-align:center">Новый смайл: ${roll}</div><div class="card-sub" style="text-align:center">Баф: ${meta.label}</div>${meta.offline ? `<div class="card-sub" style="text-align:center">💤 Оффлайн ×${meta.offline.mul.toFixed(2)}, кап ${fmt(meta.offline.cap)}</div>` : ''}${iceWhisper}</div>`;
-        toast(`Новый смайл ${roll}!`);
-        vibrateNotification('success');
-      }
-    }
-
-    bumpStat('cases');
-    bumpDaily('dCases');
-    addElo(ELO_REWARDS.caseOpen);
-
-    content.innerHTML = `<div class="section-title">📦 Результат</div>${resultHTML}<button class="btn big" id="againBtn" style="width:100%;margin-top:10px">Ещё раз</button><button class="btn" id="backBtn" style="width:100%;margin-top:8px">Назад в кейсы</button>`;
-
-    document.getElementById('againBtn').addEventListener('click', () => { caseAnimating = false; openCase(kind); });
-    document.getElementById('backBtn').addEventListener('click', () => { caseAnimating = false; renderCases(); });
-
-    renderHeader();
-    saveState();
-    caseAnimating = false;
-  }, 700);
-}
-
-/* ============================================================
-   SETTINGS — эльф, ранг, темы, анимки
+   SETTINGS
 ============================================================ */
 function renderSettings() {
   if (!content) return;
@@ -526,7 +402,7 @@ function renderSettings() {
       <div class="acc-card">
         <div class="acc-avatar">${avatarInner}</div>
         <div class="acc-info">
-          <div class="acc-name">${name} ${IS_ADMIN ? '<span class="acc-admin-badge">👑 Админ</span>' : ''}</div>
+          <div class="acc-name">${name} ${IS_ADMIN ? '<span class="acc-admin-badge">👑 Админ</span>' : ''} ${state.hasStar ? '<span class="acc-star">★</span>' : ''}</div>
           <div class="acc-id">${uname} · ID: ${TG_USER.id}</div>
           <div class="acc-balance">${rank.emoji} ${rank.name} · Elo: ${fmt(state.elo)}</div>
           <div class="acc-balance">Баланс: ${fmt(state.balance)} ${coinIcon()}</div>
@@ -534,9 +410,20 @@ function renderSettings() {
       </div>
     `);
   } else {
-    html.push(`<div class="card column"><div class="card-sub" style="text-align:center">Открой через Telegram, чтобы увидеть аккаунт</div></div>`);
+    // Мини-логин (не из Telegram)
+    html.push(`
+      <div class="acc-card">
+        <div class="acc-avatar">👤</div>
+        <div class="acc-info">
+          <div class="acc-name">Гость ${state.hasStar ? '<span class="acc-star">★</span>' : ''}</div>
+          <div class="acc-id">Войди через Telegram для сохранения</div>
+          <div class="acc-balance">${getRank(state.elo).emoji} ${getRank(state.elo).name} · Elo: ${fmt(state.elo)}</div>
+        </div>
+      </div>
+    `);
   }
 
+  /* Админка */
   if (ENABLE_ADMIN && IS_ADMIN) {
     html.push(`<button class="btn big" id="adminBtn" style="width:100%;margin-bottom:14px">👑 Открыть админ-панель</button>`);
     html.push(`<div id="adminPanel"></div>`);
@@ -544,11 +431,11 @@ function renderSettings() {
 
   /* Вибрация */
   html.push(`<div class="section-title" style="margin-top:14px">📳 Вибрация</div>`);
-  html.push(`<div class="toggle-row"><div><div class="card-title">Вибрация</div><div class="card-sub">Тактильный отклик</div></div><div class="toggle ${state.vibrateEnabled ? 'on' : ''}" id="vibToggle"></div></div>`);
+  html.push(`<div class="toggle-row"><div><div class="card-title">Вибрация</div></div><div class="toggle ${state.vibrateEnabled ? 'on' : ''}" id="vibToggle"></div></div>`);
 
   /* Эльф */
   html.push(`<div class="section-title" style="margin-top:14px">🧝 Эльф</div>`);
-  html.push(`<div class="toggle-row"><div><div class="card-title">Эльф на экране</div><div class="card-sub">Показывать помощника</div></div><div class="toggle ${state.elfEnabled ? 'on' : ''}" id="elfToggleSettings"></div></div>`);
+  html.push(`<div class="toggle-row"><div><div class="card-title">Эльф на экране</div></div><div class="toggle ${state.elfEnabled ? 'on' : ''}" id="elfToggleSettings"></div></div>`);
 
   /* Темы */
   html.push(`<div class="section-title" style="margin-top:14px">🎨 Темы</div><div class="theme-grid">`);
@@ -556,10 +443,9 @@ function renderSettings() {
   html.push(`<div class="theme-card theme-default-preview ${defActive ? 'active' : ''}" data-theme="default"><div class="big-emoji">💧</div><div>Голубая</div></div>`);
 
   const allThemes = [...THEMES];
-  // Хэллоуин — если куплена
   if (state.themesOwned.includes('halloween')) allThemes.push('halloween');
-  // Время — если куплена
   if (state.themesOwned.includes('time')) allThemes.push('time');
+  if (state.themesOwned.includes('darkness')) allThemes.push('darkness');
 
   for (const t of allThemes) {
     const owned = state.themesOwned.includes(t);
@@ -625,4 +511,4 @@ function renderSettings() {
     const panel = document.getElementById('adminPanel');
     if (panel && typeof renderAdmin === 'function') renderAdmin(panel);
   });
-}
+                                                       }
