@@ -1,12 +1,10 @@
 /* ============================================================
    STATE — состояние игры, сохранение, миграция, бэкап
-   ⚠️ КЛЮЧ СОХРАНЕНИЯ: 'smileyClickerSave_v5' (обычный)
-   ⚠️ ПРЕДРЕЛИЗ: 'smileyClickerSave_v5_pre' (если IS_PRE)
-   НЕ МЕНЯТЬ _v5 на другой!
+   ⚠️ КЛЮЧ СОХРАНЕНИЯ: 'smileyClickerSave_v5' — НЕ МЕНЯТЬ!
 ============================================================ */
 
 const SAVE_KEY = 'smileyClickerSave_v5';
-const BACKUP_KEY = SAVE_KEY + '_backup';
+const BACKUP_KEY = 'smileyClickerSave_v5_backup';
 
 /* ============================================================
    DEFAULT STATE
@@ -34,9 +32,10 @@ function defaultState() {
     crashHistory: [],
     quickBets: [100, 1000, 10000, 100000, 1000000],
     adminFree: false,
-    introSeen: false,
+    introSeen: true, // интро убрали
     compensationClaimed: false,
     compensationAmount: 0,
+    compensationShown: false,
 
     stats: {
       clicks: 0, upgrades: 0, cases: 0, crafts: 0,
@@ -50,49 +49,54 @@ function defaultState() {
       quests: [],
       progress: {},
       claimed: {},
-      rewards: [],        // ← новые награды (ребаланс)
+      rewards: [],
     },
 
     themesOwned: [],
     activeTheme: 'default',
-    themeCaseOpened: 0,
     freezeUntil: 0,
 
     vibrateEnabled: true,
     clickAnimation: 'default',
     animationsOwned: ['default'],
 
-    /* ===== ПАТЧ: РАНГ / ELO ===== */
     elo: 0,
     rank: 'bronze',
 
-    /* ===== ПАТЧ: СЕРИЯ 🔥 ===== */
     fireStreak: 0,
     lastFireDate: '',
 
-    /* ===== ПАТЧ: ЕЖЕДНЕВНЫЙ МАГАЗИН ===== */
-    dailyShop: {
-      date: '',
-      items: [],          // [{ type, id, price, bought }]
-    },
+    dailyShop: { date: '', items: [] },
 
-    /* ===== ПАТЧ: НОВОГОДНИЙ ===== */
-    gifts: 0,             // накопленные подарки (сданы Эльфу)
-    giftOnScreen: 0,      // счётчик подарков на экране
-    elfEnabled: true,     // эльф показывается
-    stuffs: {},           // { elf: true, snowman: false, ... }
+    gifts: 0,
+    totalGiftsReceived: 0,
+    newyearMilestones: [],
+    giftOnScreen: 0,
+    elfEnabled: true,
+    stuffs: {},
     activeStuff: 'elf',
     newyearSeen: false,
 
-    /* ===== ПАТЧ: БУСТЫ ===== */
-    boosts: {},           // { click5: expireTimestamp, ... }
+    boosts: {},            // { click5: expireTimestamp }
+    boostInventory: {},    // { click5: 2, cps2: 0, ... }
 
-    /* ===== ПАТЧ: АДВЕНТ ===== */
-    advent: {
-      claimed: {},        // { 1: true, 2: true, ... }
+    advent: { claimed: {} },
+
+    /* ===== DARKNESS ===== */
+    secretAchievements: {},
+    darknessProgress: {
+      clicks: 0,
+      crashes: 0,
+      crashBetOk: false,
+      infoClicks: 0,
+      codeEntered: false,
+      date: '',
     },
 
-    /* ===== HALLOWEEN (данные сохраняются) ===== */
+    /* ===== ЗВЕЗДА ★ ===== */
+    hasStar: false,
+
+    /* ===== HALLOWEEN ===== */
     halloween: {
       candy: 0,
       candyFrac: 0,
@@ -130,52 +134,6 @@ function initNew() {
 }
 
 /* ============================================================
-   RANK HELPERS
-============================================================ */
-function getRank(elo) {
-  if (typeof RANKS === 'undefined' || !RANKS.length) return RANKS?.[0] || { id: 'bronze', name: 'Бронза', emoji: '🥉', min: 0 };
-  let current = RANKS[0];
-  for (const r of RANKS) {
-    if (elo >= r.min) current = r;
-    else break;
-  }
-  return current;
-}
-
-function addElo(amount) {
-  if (!amount || amount <= 0) return;
-  state.elo = (state.elo || 0) + Math.floor(amount);
-  const newRank = getRank(state.elo);
-  if (newRank.id !== state.rank) {
-    state.rank = newRank.id;
-    if (typeof toast === 'function') toast(`💎 Новый ранг: ${newRank.name}!`);
-    if (typeof vibrateNotification === 'function') vibrateNotification('success');
-  }
-}
-
-function updateFireStreak() {
-  const today = todayStr();
-  const last = state.lastFireDate || '';
-  if (last === today) return; // уже сегодня
-
-  // 🔥 должен быть на полке
-  if (!state.shelf.includes('🔥')) return;
-
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const yStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
-
-  if (last === yStr) {
-    state.fireStreak = (state.fireStreak || 0) + 1;
-  } else {
-    state.fireStreak = 1;
-  }
-  state.lastFireDate = today;
-  addElo(ELO_REWARDS.fireStreakDay);
-  if (typeof toast === 'function') toast(`🔥 Серия: ${state.fireStreak} дн.`);
-}
-
-/* ============================================================
    MIGRATE
 ============================================================ */
 function migrate(s) {
@@ -208,9 +166,8 @@ function migrate(s) {
   merged.inventory = Array.isArray(s.inventory) ? s.inventory : [];
   merged.shelf = Array.isArray(s.shelf) ? s.shelf : [];
 
-  /* ===== ПАТЧ: новые поля ===== */
   if (typeof merged.elo !== 'number') merged.elo = 0;
-  if (typeof merged.rank !== 'string') merged.rank = getRank(merged.elo).id;
+  if (typeof merged.rank !== 'string') merged.rank = 'bronze';
   if (typeof merged.fireStreak !== 'number') merged.fireStreak = 0;
   if (typeof merged.lastFireDate !== 'string') merged.lastFireDate = '';
 
@@ -221,25 +178,41 @@ function migrate(s) {
   if (!merged.advent.claimed) merged.advent.claimed = {};
 
   merged.boosts = (s.boosts && typeof s.boosts === 'object') ? s.boosts : {};
-  merged.stuffs = (s.stuffs && typeof s.stuffs === 'object') ? s.stuffs : {};
+  merged.boostInventory = (s.boostInventory && typeof s.boostInventory === 'object') ? s.boostInventory : {};
   if (typeof merged.gifts !== 'number') merged.gifts = 0;
+  if (typeof merged.totalGiftsReceived !== 'number') merged.totalGiftsReceived = 0;
+  if (!Array.isArray(merged.newyearMilestones)) merged.newyearMilestones = [];
   if (typeof merged.giftOnScreen !== 'number') merged.giftOnScreen = 0;
   if (typeof merged.elfEnabled !== 'boolean') merged.elfEnabled = true;
+  merged.stuffs = (s.stuffs && typeof s.stuffs === 'object') ? s.stuffs : {};
   if (typeof merged.activeStuff !== 'string') merged.activeStuff = 'elf';
   if (typeof merged.newyearSeen !== 'boolean') merged.newyearSeen = false;
 
-  /* ===== ПАТЧ: вернуть halloween-тему, если был 4-й уровень пасса ===== */
+  merged.secretAchievements = (s.secretAchievements && typeof s.secretAchievements === 'object') ? s.secretAchievements : {};
+  merged.darknessProgress = {
+    clicks: 0, crashes: 0, crashBetOk: false, infoClicks: 0, codeEntered: false, date: '',
+    ...(s.darknessProgress || {}),
+  };
+
+  if (typeof merged.hasStar !== 'boolean') merged.hasStar = false;
+
   if (Array.isArray(merged.halloween.passClaimed) && merged.halloween.passClaimed.includes(4)) {
     if (!merged.themesOwned.includes('halloween')) merged.themesOwned.push('halloween');
   }
 
   if (typeof merged.vibrateEnabled !== 'boolean') merged.vibrateEnabled = true;
-  if (typeof merged.introSeen !== 'boolean') merged.introSeen = false;
+  if (typeof merged.introSeen !== 'boolean') merged.introSeen = true;
   if (typeof merged.compensationClaimed !== 'boolean') merged.compensationClaimed = false;
   if (typeof merged.compensationAmount !== 'number') merged.compensationAmount = 0;
   if (typeof merged.adminFree !== 'boolean') merged.adminFree = false;
   if (typeof merged.balance !== 'number' || !isFinite(merged.balance)) merged.balance = 0;
   if (typeof merged.pendingOffline !== 'number' || !isFinite(merged.pendingOffline)) merged.pendingOffline = 0;
+
+  /* ===== НОВЫЙ ГОД: сброс подарков при выключенном ивенте ===== */
+  if (!ENABLE_NEWYEAR) {
+    merged.gifts = 0;
+    merged.giftOnScreen = 0;
+  }
 
   merged.version = CURRENT_VERSION;
   fixShelf(merged);
@@ -281,8 +254,6 @@ function migrateHalloweenCompensation(s) {
     if (!Array.isArray(s.animationsOwned)) s.animationsOwned = ['default'];
     if (!s.animationsOwned.includes('spiders')) s.animationsOwned.push('spiders');
   }
-
-  /* ПАТЧ: если 4-й уровень — вернуть тему */
   if (Array.isArray(h.passClaimed) && h.passClaimed.includes(4)) {
     if (!Array.isArray(s.themesOwned)) s.themesOwned = [];
     if (!s.themesOwned.includes('halloween')) s.themesOwned.push('halloween');
@@ -290,25 +261,6 @@ function migrateHalloweenCompensation(s) {
 
   s.compensationClaimed = true;
   return s;
-}
-
-/* ============================================================
-   СБРОС ИГРОКА @DAN_1_HOMEP (одноразово)
-============================================================ */
-function checkDanReset() {
-  if (typeof TG_USER === 'undefined' || !TG_USER) return;
-  if (TG_USER.username !== 'DAN_1_HOMEP') return;
-  if (state.danResetDone) return;
-
-  // Полный сброс, но сохраняем только служебные флаги
-  const fresh = initNew();
-  fresh.danResetDone = true;
-  fresh.compensationClaimed = true; // чтобы старая компенсация не начислилась
-  fresh.introSeen = state.introSeen; // не показывать интро повторно
-  Object.keys(state).forEach(k => delete state[k]);
-  Object.assign(state, fresh);
-  saveState();
-  if (typeof toast === 'function') toast('Прогресс сброшен. Добро пожаловать!');
 }
 
 /* ============================================================
@@ -336,9 +288,7 @@ function loadState() {
     try {
       const bak = localStorage.getItem(BACKUP_KEY);
       if (bak) parsed = JSON.parse(bak);
-    } catch (e2) {
-      console.error('[state] Бэкап тоже битый', e2);
-    }
+    } catch (e2) {}
     if (!parsed) {
       const fresh = initNew();
       return migrateHalloweenCompensation(fresh);
@@ -355,9 +305,7 @@ function loadState() {
 
   try {
     migrated = migrateHalloweenCompensation(migrated);
-  } catch (e) {
-    console.error('[state] Ошибка компенсации', e);
-  }
+  } catch (e) {}
 
   return migrated;
 }
@@ -395,12 +343,198 @@ function saveState() {
 let state = loadState();
 
 /* ============================================================
-   ENSURE DAILY — ребаланс + магазин + адвент + бусты
+   РАНГИ / ELO
+============================================================ */
+function getRank(elo) {
+  if (typeof RANKS === 'undefined' || !RANKS.length) return { id: 'bronze', name: 'Бронза', emoji: '🥉', min: 0 };
+  let current = RANKS[0];
+  for (const r of RANKS) {
+    if (elo >= r.min) current = r;
+    else break;
+  }
+  return current;
+}
+
+function addElo(amount) {
+  if (!amount || amount <= 0) return;
+  state.elo = (state.elo || 0) + Math.floor(amount);
+  const newRank = getRank(state.elo);
+  if (newRank.id !== state.rank) {
+    state.rank = newRank.id;
+    if (typeof toast === 'function') toast(`💎 Новый ранг: ${newRank.name}!`);
+    if (typeof vibrateNotification === 'function') vibrateNotification('success');
+  }
+}
+
+/* ============================================================
+   СЕРИЯ 🔥
+============================================================ */
+function updateFireStreak() {
+  const today = todayStr();
+  const last = state.lastFireDate || '';
+  if (last === today) return;
+  if (!state.shelf.includes('🔥')) return;
+
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+
+  if (last === yStr) state.fireStreak = (state.fireStreak || 0) + 1;
+  else state.fireStreak = 1;
+
+  state.lastFireDate = today;
+  addElo(ELO_REWARDS.fireStreakDay);
+  if (typeof toast === 'function') toast(`🔥 Серия: ${state.fireStreak} дн.`);
+}
+
+/* ============================================================
+   ЗВЕЗДА ★
+============================================================ */
+function checkStar() {
+  if (state.hasStar) return;
+  const allDone = ACHIEVEMENTS.every(a => state.achievements[a.id]);
+  if (!allDone) return;
+  state.hasStar = true;
+  if (typeof toast === 'function') toast('⭐ Ты получил Звезду! +300% ко всему!');
+  if (typeof vibrateNotification === 'function') vibrateNotification('success');
+}
+
+/* ============================================================
+   ИВЕНТЫ: проверки
+============================================================ */
+function isNewYear() {
+  if (!ENABLE_NEWYEAR) return false;
+  if (window.FORCE_NEWYEAR) return true;
+  const now = Date.now();
+  return now >= NEWYEAR_START && now <= NEWYEAR_END;
+}
+
+function isAdvent() {
+  const now = Date.now();
+  return now >= ADVENT_START && now <= ADVENT_END;
+}
+
+function isBlackFriday() {
+  if (!ENABLE_BLACKFRIDAY) return false;
+  const today = todayStr();
+  return BLACKFRIDAY_DATES.includes(today);
+}
+
+function isAprilFools() {
+  if (!ENABLE_APRILFOOLS) return false;
+  const d = new Date();
+  return d.getMonth() === 3 && d.getDate() === 1;
+}
+
+/* ============================================================
+   БУСТЫ
+============================================================ */
+function activateBoost(boostId) {
+  if (!BOOSTS[boostId]) return false;
+  const have = state.boostInventory[boostId] || 0;
+  if (have <= 0) {
+    if (typeof toast === 'function') toast(`Нет бустов ${BOOSTS[boostId].name}`);
+    return false;
+  }
+  state.boostInventory[boostId] = have - 1;
+  const boost = BOOSTS[boostId];
+  state.boosts[boostId] = Date.now() + boost.duration;
+  if (typeof toast === 'function') toast(`${boost.emoji} ${boost.name} активирован!`);
+  if (typeof vibrateNotification === 'function') vibrateNotification('success');
+  saveState();
+  return true;
+}
+
+function tickBoosts() {
+  if (!ENABLE_NEWYEAR) return false; // заморозка
+  const now = Date.now();
+  let changed = false;
+  for (const id of Object.keys(state.boosts || {})) {
+    if (state.boosts[id] <= now) {
+      delete state.boosts[id];
+      changed = true;
+      if (typeof toast === 'function') toast(`⏱ Буст ${BOOSTS[id]?.name || id} закончился`);
+    }
+  }
+  if (changed) saveState();
+  return changed;
+}
+
+function getActiveBoosts() {
+  const now = Date.now();
+  const result = {};
+  for (const id of Object.keys(state.boosts || {})) {
+    if (state.boosts[id] > now && BOOSTS[id]) {
+      result[id] = state.boosts[id] - now;
+    }
+  }
+  return result;
+}
+
+/* ============================================================
+   DARKNESS
+============================================================ */
+function checkDarkness() {
+  if (state.secretAchievements.darkness) return false;
+  const d = new Date();
+  if (d.getDate() !== DARKNESS_REQ.dayOfMonth) return false;
+  if (!state.shelf.includes('🧊')) return false;
+
+  const p = state.darknessProgress;
+  if (p.clicks < DARKNESS_REQ.clicks) return false;
+  if (p.crashes < DARKNESS_REQ.crashes) return false;
+  if (!p.crashBetOk) return false;
+  if (p.infoClicks < DARKNESS_REQ.infoClicks) return false;
+  if (!p.codeEntered) return false;
+
+  state.secretAchievements.darkness = true;
+  if (!state.themesOwned.includes('darkness')) state.themesOwned.push('darkness');
+
+  const reward = SECRET_ACHIEVEMENT.reward;
+  if (reward.smilesBase) state.balance += reward.smilesBase;
+
+  if (typeof toast === 'function') toast('🌑 Ты знал об этом?');
+  if (typeof vibrateNotification === 'function') vibrateNotification('success');
+  saveState();
+  return true;
+}
+
+function onDarknessClick() {
+  if (state.secretAchievements.darkness) return;
+  const d = new Date();
+  if (d.getDate() !== DARKNESS_REQ.dayOfMonth) return;
+  if (!state.shelf.includes('🧊')) return;
+  state.darknessProgress.clicks++;
+  checkDarkness();
+}
+
+function onDarknessCrash(bet, won) {
+  if (state.secretAchievements.darkness) return;
+  const d = new Date();
+  if (d.getDate() !== DARKNESS_REQ.dayOfMonth) return;
+  if (!state.shelf.includes('🧊')) return;
+  if (!won && bet === DARKNESS_REQ.crashBet) {
+    state.darknessProgress.crashes++;
+    state.darknessProgress.crashBetOk = true;
+    checkDarkness();
+  }
+}
+
+function onDarknessInfoClick() {
+  if (state.secretAchievements.darkness) return;
+  const d = new Date();
+  if (d.getDate() !== DARKNESS_REQ.dayOfMonth) return;
+  if (!state.shelf.includes('🧊')) return;
+  state.darknessProgress.infoClicks++;
+  checkDarkness();
+}
+
+/* ============================================================
+   ENSURE DAILY
 ============================================================ */
 function ensureDaily() {
   const today = todayStr();
 
-  // === Квесты (если день не тот) ===
   if (state.daily.date !== today || !Array.isArray(state.daily.quests) || state.daily.quests.length === 0) {
     const clickP = (typeof totalClickPower === 'function') ? totalClickPower() : 1;
     const cpsP = (typeof totalCps === 'function') ? totalCps() : 0;
@@ -427,31 +561,23 @@ function ensureDaily() {
       } else {
         goal = q.goalBase;
       }
-      const rewardSmiles = Math.floor(scale * 5);
-      const rewardCandy = Math.floor(scale / 1000);
       return {
         id: q.id,
         title: q.title.replace('{goal}', formatNumber(goal)),
         goal,
         stat: q.stat,
-        reward: { smiles: rewardSmiles, candy: rewardCandy },
+        reward: { smiles: Math.floor(scale * 5), candy: Math.floor(scale / 1000) },
       };
     });
 
-    /* ПАТЧ: ребаланс ежедневных наград */
     const rewardMults = [1, 2, 3, 5, 8, 12, 20];
     state.daily.rewards = rewardMults.map(m => Math.floor(scale * m));
   }
 
-  // === Ежедневный магазин ===
   generateDailyShop();
-
-  // === Бусты: снять истёкшие ===
   tickBoosts();
-
-  // === Серия 🔥 ===
   updateFireStreak();
-
+  checkStar();
   saveState();
 }
 
@@ -460,9 +586,7 @@ function ensureDaily() {
 ============================================================ */
 function generateDailyShop() {
   const today = todayStr();
-  if (state.dailyShop.date === today && Array.isArray(state.dailyShop.items) && state.dailyShop.items.length === DAILY_SHOP_ITEMS) {
-    return;
-  }
+  if (state.dailyShop.date === today && Array.isArray(state.dailyShop.items) && state.dailyShop.items.length === DAILY_SHOP_ITEMS) return;
 
   const pool = [...DAILY_SHOP_POOL];
   const items = [];
@@ -477,51 +601,8 @@ function generateDailyShop() {
 }
 
 /* ============================================================
-   BOOSTS
-============================================================ */
-function activateBoost(boostId) {
-  if (!BOOSTS[boostId]) return false;
-  const boost = BOOSTS[boostId];
-  const expire = Date.now() + boost.duration;
-  // Если уже активен — перезаписываем (не стакается)
-  state.boosts[boostId] = expire;
-  if (typeof toast === 'function') toast(`${boost.emoji} ${boost.name} активирован!`);
-  if (typeof vibrateNotification === 'function') vibrateNotification('success');
-  return true;
-}
-
-function tickBoosts() {
-  const now = Date.now();
-  let changed = false;
-  for (const id of Object.keys(state.boosts || {})) {
-    if (state.boosts[id] <= now) {
-      delete state.boosts[id];
-      changed = true;
-      if (typeof toast === 'function') toast(`⏱ Буст ${BOOSTS[id]?.name || id} закончился`);
-    }
-  }
-  return changed;
-}
-
-function getActiveBoosts() {
-  const now = Date.now();
-  const result = {};
-  for (const id of Object.keys(state.boosts || {})) {
-    if (state.boosts[id] > now && BOOSTS[id]) {
-      result[id] = state.boosts[id] - now;
-    }
-  }
-  return result;
-}
-
-/* ============================================================
    ADVENT
 ============================================================ */
-function isAdvent() {
-  const now = Date.now();
-  return now >= ADVENT_START && now <= ADVENT_END;
-}
-
 function getAdventDay() {
   if (!isAdvent()) return 0;
   const now = Date.now();
@@ -532,7 +613,7 @@ function getAdventDay() {
 function canClaimAdvent(day) {
   if (!isAdvent()) return false;
   if (day < 1 || day > ADVENT_DAYS) return false;
-  if (day > getAdventDay()) return false; // ещё не наступил
+  if (day > getAdventDay()) return false;
   if (state.advent.claimed[day]) return false;
   return true;
 }
@@ -547,15 +628,13 @@ function claimAdvent(day) {
   if (reward.type === 'smiles') {
     state.balance += reward.amount;
   } else if (reward.type === 'boost') {
-    activateBoost(reward.boostId);
+    state.boostInventory[reward.boostId] = (state.boostInventory[reward.boostId] || 0) + 1;
   } else if (reward.type === 'smiley') {
     if (!state.inventory.includes(reward.smiley)) state.inventory.push(reward.smiley);
     else state.balance += 500000;
   } else if (reward.type === 'special') {
-    if (reward.stuff && !state.stuffs[reward.stuff]) {
-      state.stuffs[reward.stuff] = true;
-    }
-    if (reward.boostId) activateBoost(reward.boostId);
+    if (reward.stuff && !state.stuffs[reward.stuff]) state.stuffs[reward.stuff] = true;
+    if (reward.boostId) state.boostInventory[reward.boostId] = (state.boostInventory[reward.boostId] || 0) + 1;
   }
 
   addElo(ELO_REWARDS.eventAction);
@@ -564,13 +643,8 @@ function claimAdvent(day) {
 }
 
 /* ============================================================
-   NEWYEAR
+   NEWYEAR: награды
 ============================================================ */
-function isNewYear() {
-  const now = Date.now();
-  return now >= NEWYEAR_START && now <= NEWYEAR_END;
-}
-
 function rollGiftReward() {
   const total = NEWYEAR_GIFT_REWARDS.reduce((a, r) => a + r.weight, 0);
   let r = Math.random() * total;
@@ -581,25 +655,70 @@ function rollGiftReward() {
   return NEWYEAR_GIFT_REWARDS[0];
 }
 
+function giveGiftsToElf() {
+  if (!state.gifts || state.gifts <= 0) { toast('Нет подарков!'); return; }
+  
+  const count = state.gifts;
+  state.gifts = 0;
+  state.totalGiftsReceived = (state.totalGiftsReceived || 0) + count;
+  
+  toast(`🎁 Сдано подарков: ${count}. Всего: ${state.totalGiftsReceived}`);
+  vibrateNotification('success');
+  addElo(ELO_REWARDS.eventAction);
+  
+  if (typeof renderNewYear === 'function') renderNewYear();
+  if (typeof currentTab === 'stuff') renderStuff();
+  renderHeader();
+  saveState();
+}
+
 /* ============================================================
-   BUMP DAILY
+   МАГАЗИН НОВОГО ГОДА — покупка
+============================================================ */
+function buyNewYearShopItem(itemId) {
+  const item = NEWYEAR_SHOP.find(i => i.id === itemId);
+  if (!item) return;
+
+  if (state.totalGiftsReceived < item.price) {
+    toast('Недостаточно сданных подарков!');
+    return;
+  }
+
+  state.totalGiftsReceived -= item.price;
+
+  if (item.type === 'boost') {
+    state.boostInventory[item.boostId] = (state.boostInventory[item.boostId] || 0) + 1;
+  } else if (item.type === 'stuff') {
+    if (!state.stuffs[item.stuffId]) state.stuffs[item.stuffId] = true;
+    else state.balance += 50000;
+  } else if (item.type === 'case') {
+    if (typeof openCase === 'function') setTimeout(() => openCase(item.caseKind), 100);
+  } else if (item.type === 'smiles') {
+    state.balance += item.amount;
+  }
+
+  vibrateNotification('success');
+  toast(`✅ Куплено: ${item.label}`);
+  renderNewYear(); // перерисовываем вкладку
+  renderHeader();
+  saveState();
+}
+
+/* ============================================================
+   BUMP
 ============================================================ */
 function bumpDaily(statKey, amount = 1) {
   if (!state.daily || !Array.isArray(state.daily.quests)) return;
   for (const q of state.daily.quests) {
-    if (q.stat === statKey) {
-      state.daily.progress[q.id] = (state.daily.progress[q.id] || 0) + amount;
-    }
+    if (q.stat === statKey) state.daily.progress[q.id] = (state.daily.progress[q.id] || 0) + amount;
   }
 }
 
-/* ============================================================
-   STATS HELPERS
-============================================================ */
 function bumpStat(key, value = 1) {
   state.stats[key] = (state.stats[key] || 0) + value;
   if (typeof checkAchievements === 'function') checkAchievements();
 }
+
 function setStatMax(key, value) {
   state.stats[key] = Math.max(state.stats[key] || 0, value);
   if (typeof checkAchievements === 'function') checkAchievements();
@@ -619,15 +738,14 @@ function checkAchievements() {
 
       const reward = {};
       if (a.reward.smilesBase) reward.smiles = Math.max(a.reward.smilesBase, Math.floor(scale * 5));
-      if (a.reward.candyBase) reward.candy = Math.max(a.reward.candyBase, Math.floor(scale / 1000));
       if (a.reward.smiley) reward.smiley = a.reward.smiley;
 
-      if (typeof grantReward === 'function') {
-        grantReward(reward, `🏅 Достижение: ${a.title}`);
-      }
+      if (typeof grantReward === 'function') grantReward(reward, `🏅 Достижение: ${a.title}`);
       addElo(ELO_REWARDS.achievement);
     }
   }
+
+  if (typeof checkStar === 'function') checkStar();
 }
 
 /* ============================================================
@@ -640,7 +758,9 @@ function grantReward(reward, msg) {
   if (reward.smiley) {
     if (!state.inventory.includes(reward.smiley)) state.inventory.push(reward.smiley);
   }
-  if (reward.boostId && BOOSTS[reward.boostId]) activateBoost(reward.boostId);
+  if (reward.boostId && BOOSTS[reward.boostId]) {
+    state.boostInventory[reward.boostId] = (state.boostInventory[reward.boostId] || 0) + 1;
+  }
   if (reward.stuffId && !state.stuffs[reward.stuffId]) {
     state.stuffs[reward.stuffId] = true;
   }
