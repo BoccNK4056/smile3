@@ -355,9 +355,9 @@ const ADVENT_REWARDS = [
 const NEWYEAR_START = new Date('2026-12-10T00:00:00').getTime();
 const NEWYEAR_END   = new Date('2027-01-10T23:59:59').getTime();
 const NEWYEAR_GIFT_LIMIT = 10;
-const NEWYEAR_GIFT_SPAWN_MS = 3000;
+const NEWYEAR_GIFT_SPAWN_MS = 10000;
 const NEWYEAR_GIFT_CHANCE = 0.3;
-const NEWYEAR_BUTTON_CHANCE = 0.0001;
+const NEWYEAR_BUTTON_CHANCE = 0.001;
 const NEWYEAR_GIFT_REWARDS = [
   { type: 'smiles', weight: 85 },     // 85% — смайлы (1 000 × scale)
   { type: 'boost',  weight: 10 },     // 10% — буст
@@ -371,7 +371,6 @@ const NEWYEAR_GIFT_MILESTONES = [
   { gifts: 50,  reward: { type: 'stuff', stuffId: 'elf' }, label: '🧝 Эльф' },
   { gifts: 100, reward: { type: 'boost', boostId: 'click5' }, label: '⚡ ×5 клик' },
   { gifts: 250, reward: { type: 'smiles', amount: 50000 }, label: '50 000 смайлов' },
-  { gifts: 500, reward: { type: 'stuff', stuffId: 'ghost' }, label: '👻 Призрак' },
 ];
 
 /* ============================================================
