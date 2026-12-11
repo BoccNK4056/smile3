@@ -1,7 +1,5 @@
 /* ============================================================
-   HALLOWEEN — изолированный ивент
-   Удалить этот файл + halloween.js + строки в index.html,
-   чтобы полностью убрать ивент. State не пострадает.
+   HALLOWEEN — стили ивента (оставляем, тема куплена)
 ============================================================ */
 
 body.theme-halloween {
@@ -96,3 +94,19 @@ body.theme-halloween .tabs-wrap { background: rgba(40, 15, 0, 0.8); border-top-c
 .pass-level .lvl-title { font-weight: 800; font-size: 14px; }
 .pass-level .lvl-reward { font-size: 12px; opacity: 0.9; margin-top: 2px; }
 .pass-level .lvl-price { font-size: 12px; font-weight: 800; color: #ffd18c; margin-top: 2px; }
+
+/* Чёрная пятница — баннер */
+.blackfriday-banner {
+  background: linear-gradient(90deg, #000, #333, #000);
+  color: #ffd700;
+  text-align: center;
+  padding: 8px;
+  font-weight: 800;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  animation: blackfridayPulse 2s ease-in-out infinite;
+}
+@keyframes blackfridayPulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(255, 215, 0, 0.3); }
+  50%      { box-shadow: 0 0 20px rgba(255, 215, 0, 0.7); }
+   }
