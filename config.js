@@ -212,6 +212,7 @@ const CODES = {
   '67':      { amount: 67 },
   '52':      { amount: 52 },
   'GAZAN':   { amount: 1 },
+		'github': { amount: 1000 },
   'IWANNABETHEBESTCODERANDICREATETHISREALYLONGCODEFORYOU': { amount: 1 },
   'W':       { amount: 10000 },
   'Z':       { amount: 1488 },
