@@ -1,0 +1,125 @@
+/* ============================================================
+   DARKNESS — чёрно-фиолетовая тема с гличем
+   Награда за секретную ачивку Darkness
+============================================================ */
+
+body.theme-darkness {
+  background: linear-gradient(180deg, #1a0033 0%, #0f0022 50%, #0a0015 100%);
+  color: #d4a0ff;
+}
+
+body.theme-darkness .tab,
+body.theme-darkness .btn {
+  border-color: #b464ff;
+  color: #d4a0ff;
+}
+body.theme-darkness .tab.active {
+  background: rgba(180, 100, 255, 0.25);
+  box-shadow: 0 0 0 2px rgba(180, 100, 255, 0.6) inset;
+}
+body.theme-darkness .stat-pill {
+  border-color: #b464ff;
+  background: rgba(180, 100, 255, 0.15);
+  color: #d4a0ff;
+}
+body.theme-darkness .card {
+  border-color: rgba(180, 100, 255, 0.5);
+  background: rgba(60, 20, 80, 0.4);
+}
+body.theme-darkness .tabs-wrap {
+  background: rgba(20, 5, 30, 0.9);
+  border-top-color: #b464ff;
+}
+body.theme-darkness .balance,
+body.theme-darkness .section-title,
+body.theme-darkness .buff-line {
+  color: #d4a0ff;
+}
+body.theme-darkness .balance {
+  text-shadow: 0 0 10px rgba(180, 100, 255, 0.6);
+}
+
+/* ===== Фон: тёмная луна ===== */
+body.theme-darkness::before {
+  content: '🌑';
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 60vh;
+  opacity: 0.04;
+  z-index: 0;
+  pointer-events: none;
+  animation: darknessPulse 8s ease-in-out infinite;
+}
+
+@keyframes darknessPulse {
+  0%, 100% { opacity: 0.04; transform: translate(-50%, -50%) scale(1); }
+  50%      { opacity: 0.08; transform: translate(-50%, -50%) scale(1.1); }
+}
+
+/* ===== ГЛИЧ на тексте (раз в 1–3 сек) ===== */
+body.theme-darkness .glitch-text {
+  display: inline-block;
+  animation: darknessGlitch 1.5s ease-in-out infinite;
+}
+
+@keyframes darknessGlitch {
+  0%, 90%, 100% {
+    text-shadow: none;
+    transform: translate(0, 0);
+  }
+  92% {
+    text-shadow: 2px 0 0 rgba(255, 0, 100, 0.8), -2px 0 0 rgba(0, 255, 200, 0.8);
+    transform: translate(-1px, 0);
+  }
+  94% {
+    text-shadow: -2px 0 0 rgba(255, 0, 100, 0.8), 2px 0 0 rgba(0, 255, 200, 0.8);
+    transform: translate(1px, 0);
+  }
+  96% {
+    text-shadow: 2px 2px 0 rgba(255, 0, 100, 0.6);
+    transform: translate(0, -1px);
+  }
+}
+
+/* Глич на заголовках */
+body.theme-darkness .section-title {
+  animation: darknessGlitch 2s ease-in-out infinite;
+}
+
+/* Глич на балансе */
+body.theme-darkness .balance {
+  animation: darknessGlitch 2.5s ease-in-out infinite;
+}
+
+/* ===== Кнопки ===== */
+body.theme-darkness .btn:active {
+  background: rgba(180, 100, 255, 0.3);
+}
+
+/* ===== Тема «Время» — не конфликтует ===== */
+body.theme-darkness.theme-time::before {
+  display: none;
+}
+
+/* ===== Частицы тьмы ===== */
+body.theme-darkness::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image:
+    radial-gradient(1px 1px at 15% 25%, rgba(180, 100, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 45% 65%, rgba(180, 100, 255, 0.3), transparent),
+    radial-gradient(1px 1px at 75% 35%, rgba(180, 100, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 85% 85%, rgba(180, 100, 255, 0.3), transparent);
+  animation: darknessParticles 10s linear infinite;
+}
+
+@keyframes darknessParticles {
+  0%   { opacity: 0.3; transform: translateY(0); }
+  50%  { opacity: 0.6; transform: translateY(-5px); }
+  100% { opacity: 0.3; transform: translateY(0); }
+  }
