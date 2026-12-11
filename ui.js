@@ -10,7 +10,7 @@ function coinIcon() {
 }
 
 /* ============================================================
-   FORMAT
+   FORMAT — суффиксы K/M/B/T/Q
 ============================================================ */
 function fmt(n) {
   n = Math.floor(n);
@@ -28,6 +28,7 @@ function fmt(n) {
 ============================================================ */
 const tg = window.Telegram?.WebApp;
 if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+const TG_USER = tg?.initDataUnsafe?.user;
 
 /* ============================================================
    VIBRATE
@@ -66,7 +67,7 @@ function notify(msg, type = 'success') {
 }
 
 /* ============================================================
-   MODAL
+   MODAL — единый
 ============================================================ */
 function showModal({ emoji, title, desc, buttons = [], closable = true }) {
   const bg = document.createElement('div');
@@ -107,19 +108,23 @@ function showModal({ emoji, title, desc, buttons = [], closable = true }) {
    ТЕМЫ
 ============================================================ */
 function applyTheme() {
-  document.body.classList.remove('theme-winter', 'theme-autumn', 'theme-dark', 'theme-halloween', 'theme-time');
+  // Снимаем все классы тем
+  document.body.classList.remove(
+    'theme-winter', 'theme-autumn', 'theme-dark',
+    'theme-halloween', 'theme-time', 'theme-darkness',
+    'aprilfools-mode', 'time-flipped'
+  );
 
-  if (ENABLE_HALLOWEEN && currentTab === 'event') {
-    document.body.classList.add('theme-halloween');
-  } else if (state.activeTheme && state.activeTheme !== 'default') {
-    document.body.classList.add('theme-' + state.activeTheme);
+  // Апрель — приоритетнее
+  if (typeof isAprilFools === 'function' && isAprilFools()) {
+    document.body.classList.add('aprilfools-mode');
+    applyWeather();
+    return;
   }
 
-  // Тема «Время» — переключение часов
-  if (state.activeTheme === 'time' && currentTab !== 'event') {
-    // Флаг .time-flipped ставится из main.js каждые 2 минуты
-  } else {
-    document.body.classList.remove('time-flipped');
+  // Тема
+  if (state.activeTheme && state.activeTheme !== 'default') {
+    document.body.classList.add('theme-' + state.activeTheme);
   }
 
   applyWeather();
@@ -133,9 +138,10 @@ let weatherLayer = null;
 function applyWeather() {
   if (weatherLayer) { weatherLayer.remove(); weatherLayer = null; }
 
-  const theme = (ENABLE_HALLOWEEN && currentTab === 'event')
-    ? 'halloween'
-    : (state.activeTheme || 'default');
+  // Апрель — без погоды (частицы в CSS)
+  if (typeof isAprilFools === 'function' && isAprilFools()) return;
+
+  const theme = state.activeTheme || 'default';
 
   if (theme === 'winter') {
     weatherLayer = document.createElement('div');
@@ -163,21 +169,6 @@ function applyWeather() {
       f.style.fontSize = (14 + Math.random() * 16) + 'px';
       f.style.animationDuration = (7 + Math.random() * 8) + 's';
       f.style.animationDelay = (Math.random() * 8) + 's';
-      weatherLayer.appendChild(f);
-    }
-    document.body.appendChild(weatherLayer);
-  } else if (theme === 'halloween' && ENABLE_HALLOWEEN) {
-    weatherLayer = document.createElement('div');
-    weatherLayer.className = 'weather-layer';
-    for (let i = 0; i < 8; i++) {
-      const f = document.createElement('div');
-      f.className = 'spider';
-      f.textContent = '🕷️';
-      f.style.left = Math.random() * 90 + '%';
-      f.style.top = Math.random() * 80 + '%';
-      f.style.fontSize = (16 + Math.random() * 14) + 'px';
-      f.style.animation = `crawl ${4 + Math.random() * 3}s ease-in-out infinite alternate`;
-      f.style.animationDelay = (Math.random() * 4) + 's';
       weatherLayer.appendChild(f);
     }
     document.body.appendChild(weatherLayer);
@@ -218,12 +209,16 @@ function spawnSpiderBurst(x, y) {
 }
 
 /* ============================================================
-   АДМИН / ТЕСТЕР
+   АДМИН
 ============================================================ */
-const TG_USER = tg?.initDataUnsafe?.user;
-
 function checkAdmin() {
   if (!ENABLE_ADMIN) return false;
+
+  // IAMADMIN из консоли
+  if (typeof CAN_BE_ADMINED !== 'undefined' && CAN_BE_ADMINED && window.IAMADMIN === true) {
+    return true;
+  }
+
   const u = TG_USER;
   if (!u) return false;
   const byName = u.username && ADMIN_USERNAMES.includes(u.username);
@@ -231,15 +226,4 @@ function checkAdmin() {
   return !!(byName || byId);
 }
 
-/* ВАЖНО: let (не const), чтобы можно было выставить true для тестера */
 let IS_ADMIN = checkAdmin();
-
-/* Если пользователь — тестер, даём ему админку автоматически.
-   TESTER_USERNAMES/TESTER_IDS объявлены в config.js (загружается раньше ui.js). */
-if (!IS_ADMIN && TG_USER) {
-  const u = TG_USER;
-  const isTester =
-    (u.username && typeof TESTER_USERNAMES !== 'undefined' && TESTER_USERNAMES.includes(u.username)) ||
-    (u.id && typeof TESTER_IDS !== 'undefined' && TESTER_IDS.includes(u.id));
-  if (isTester) IS_ADMIN = true;
-                            }
