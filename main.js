@@ -1,16 +1,16 @@
 /* ============================================================
-   MAIN — boot, tabs, loop, оффлайн-хуки, бусты, подарки
+   MAIN — boot, loop, оффлайн-хуки, бусты, подарки, админка
 ============================================================ */
 
 /* ============================================================
-   TABS — обработчик кликов
+   TABS — обработчик
 ============================================================ */
 if (tabsEl) {
   tabsEl.addEventListener('click', e => {
     const btn = e.target.closest('.tab');
     if (!btn) return;
-    if (btn.dataset.tab === 'event' && !ENABLE_HALLOWEEN) return;
-    if (btn.dataset.tab === 'tester' && !IS_TESTER) return;
+    if (btn.dataset.tab === 'event' && (!ENABLE_HALLOWEEN || !SHOW_HALLOWEEN_TAB)) return;
+    if (btn.dataset.tab === 'newyear' && (!ENABLE_NEWYEAR || !SHOW_NEWYEAR_TAB)) return;
 
     if (currentTab === 'crash' && typeof crash !== 'undefined' && crash.active) {
       cashOut();
@@ -24,7 +24,7 @@ if (tabsEl) {
 }
 
 /* ============================================================
-   OFFLINE — visibilitychange / pagehide / beforeunload
+   OFFLINE
 ============================================================ */
 let _wasHidden = false;
 
@@ -39,9 +39,7 @@ document.addEventListener('visibilitychange', () => {
     computeOffline();
     state.lastOnline = Date.now();
     renderHeader();
-    if (state.pendingOffline > 0) {
-      toast(`💤 Накоплено ${fmt(state.pendingOffline)} — забери в Банке`);
-    }
+    if (state.pendingOffline > 0) toast(`💤 Накоплено ${fmt(state.pendingOffline)} — забери в Банке`);
   }
 });
 
@@ -50,9 +48,7 @@ window.addEventListener('pagehide', () => {
   if (typeof resetGlitch === 'function') resetGlitch();
 });
 
-window.addEventListener('beforeunload', () => {
-  saveState();
-});
+window.addEventListener('beforeunload', () => saveState());
 
 /* ============================================================
    PERSISTENT STORAGE
@@ -92,32 +88,38 @@ setInterval(() => {
 }, 100);
 
 /* ============================================================
-   SAVE — каждые 5 секунд + обновление магазина
-   ФИКС: не пересоздавать shop, если открыт input
+   SAVE
 ============================================================ */
 setInterval(() => {
   saveState();
   if (currentTab === 'shop') {
     const active = document.activeElement;
-    if (!active || active.tagName !== 'INPUT') {
-      renderShop();
-    }
+    if (!active || active.tagName !== 'INPUT') renderShop();
   }
 }, 5000);
 
 /* ============================================================
-   BOOSTS — тик каждую секунду
+   BOOSTS
 ============================================================ */
 setInterval(() => {
   if (typeof tickBoostsUI === 'function') tickBoostsUI();
 }, 1000);
 
 /* ============================================================
-   GLITCH — случайный триггер
+   GLITCH
 ============================================================ */
 setInterval(() => {
   if (typeof maybeRandomGlitch === 'function') maybeRandomGlitch();
 }, 1000);
+
+/* ============================================================
+   ТЕМА «ВРЕМЯ» — переключение часов каждые 2 минуты
+============================================================ */
+setInterval(() => {
+  if (state.activeTheme === 'time' && !isAprilFools()) {
+    document.body.classList.toggle('time-flipped');
+  }
+}, 120000);
 
 /* ============================================================
    BOOT
@@ -125,24 +127,16 @@ setInterval(() => {
 ensureDaily();
 computeOffline();
 buildTabs();
-
-/* Сброс @DAN_1_HOMEP — одноразово */
-if (typeof checkDanReset === 'function') checkDanReset();
-
-/* Capture console для тестера */
-if (typeof IS_TESTER !== 'undefined' && IS_TESTER && typeof captureConsole === 'function') {
-  captureConsole();
-}
-
-/* Запуск спавна подарков */
-if (typeof startGiftSpawner === 'function') startGiftSpawner();
-
-/* Отрисовка */
 render();
 
 /* Эльф на экране */
 if (typeof renderStuffOnScreen === 'function') {
   setTimeout(() => renderStuffOnScreen(), 1000);
+}
+
+/* Спавн подарков */
+if (typeof startGiftSpawner === 'function') {
+  startGiftSpawner();
 }
 
 /* Компенсация Хэллоуина */
@@ -151,15 +145,8 @@ if (state.compensationAmount > 0 && !state.compensationShown) {
     showModal({
       emoji: '🎃',
       title: 'Компенсация за Хэллоуин',
-      desc: `Ивент завершён. Твои конфеты, пасс и стуки в дверь конвертированы в <b>${fmt(state.compensationAmount)}</b> смайлов.<br><br>Все предметы и анимки сохранены.`,
-      buttons: [{
-        label: 'Забрать',
-        onClick: () => {
-          state.compensationShown = true;
-          renderHeader();
-          saveState();
-        },
-      }],
+      desc: `Ивент завершён. Твои конфеты и прогресс конвертированы в <b>${fmt(state.compensationAmount)}</b> смайлов.<br><br>Все предметы и анимки сохранены.`,
+      buttons: [{ label: 'Забрать', onClick: () => { state.compensationShown = true; renderHeader(); saveState(); } }],
     });
   }, 500);
 }
@@ -167,14 +154,206 @@ if (state.compensationAmount > 0 && !state.compensationShown) {
 /* Тост оффлайна */
 if (state.pendingOffline > 0) {
   setTimeout(() => {
-    if (currentTab !== 'bank') {
-      toast(`💤 Накоплено ${fmt(state.pendingOffline)} — забери в Банке`);
-    }
+    if (currentTab !== 'bank') toast(`💤 Накоплено ${fmt(state.pendingOffline)} — забери в Банке`);
   }, 1500);
 }
 
-setInterval(() => {
-  if (state.activeTheme === 'time') {
-    document.body.classList.toggle('time-flipped');
+/* ============================================================
+   АДМИНКА
+============================================================ */
+function renderAdmin(container) {
+  if (!container) return;
+  if (!ENABLE_ADMIN || !IS_ADMIN) return;
+
+  const html = [];
+  html.push(`<div class="admin-panel"><div class="card-title">👑 Админ-панель</div>`);
+
+  html.push(`<div class="toggle-row" style="margin-top:8px"><div><div class="card-title">Бесплатные покупки</div></div><div class="toggle ${state.adminFree ? 'on' : ''}" id="admFree"></div></div>`);
+
+  html.push(`
+    <div class="admin-row">
+      <span>Смайлы</span>
+      <input class="admin-input" type="number" id="admSmilesInput" value="1000000" min="0">
+      <button class="btn" id="admSmilesBtn">Дать</button>
+    </div>
+  `);
+
+  html.push(`
+    <div class="admin-row">
+      <span>Конфеты</span>
+      <input class="admin-input" type="number" id="admCandyInput" value="1000" min="0">
+      <button class="btn" id="admCandyBtn">Дать</button>
+    </div>
+  `);
+
+  html.push(`<div class="admin-row"><span>Все смайлы</span><button class="btn" id="admAllSmiles">Дать</button></div>`);
+  html.push(`<div class="admin-row"><span>Все бусты ×10</span><button class="btn" id="admBoosts">Дать</button></div>`);
+  html.push(`<div class="admin-row"><span>Все темы</span><button class="btn" id="admThemes">Дать</button></div>`);
+  html.push(`<div class="admin-row"><span>Все бадди</span><button class="btn" id="admStuffs">Дать</button></div>`);
+  html.push(`<div class="admin-row"><span>Все анимки</span><button class="btn" id="admAnims">Дать</button></div>`);
+  html.push(`<div class="admin-row"><span>Все предметы</span><button class="btn" id="admAll">Дать</button></div>`);
+  html.push(`<div class="admin-row"><span>Звезда ★</span><button class="btn" id="admStar">Дать</button></div>`);
+  html.push(`<div class="admin-row"><span>Запустить глюк</span><button class="btn" id="admGlitch">Запустить</button></div>`);
+  html.push(`<div class="admin-row"><span>Сбросить intro</span><button class="btn" id="admIntro">Сброс</button></div>`);
+  html.push(`<div class="admin-row"><span>Сброс сохранения</span><button class="btn danger" id="admReset">Сброс</button></div>`);
+
+  html.push(`</div>`);
+  container.innerHTML = html.join('');
+
+  const freeToggle = document.getElementById('admFree');
+  if (freeToggle) freeToggle.addEventListener('click', () => {
+    state.adminFree = !state.adminFree;
+    freeToggle.classList.toggle('on', state.adminFree);
+    toast(`Бесплатные покупки: ${state.adminFree ? 'ВКЛ' : 'ВЫКЛ'}`);
+    renderHeader(); saveState();
+  });
+
+  document.getElementById('admSmilesBtn').addEventListener('click', () => {
+    const val = parseInt(document.getElementById('admSmilesInput').value) || 0;
+    state.balance += val;
+    toast(`+${fmt(val)} смайлов`);
+    renderHeader(); saveState();
+  });
+
+  document.getElementById('admCandyBtn').addEventListener('click', () => {
+    const val = parseInt(document.getElementById('admCandyInput').value) || 0;
+    if (state.halloween) state.halloween.candy += val;
+    toast(`+${fmt(val)} конфет`);
+    saveState();
+  });
+
+  document.getElementById('admAllSmiles').addEventListener('click', () => {
+    for (const s of ALL_SMILEYS) if (!state.inventory.includes(s)) state.inventory.push(s);
+    toast('Выданы все смайлы');
+    saveState();
+  });
+
+  document.getElementById('admBoosts').addEventListener('click', () => {
+    for (const id of Object.keys(BOOSTS)) state.boostInventory[id] = (state.boostInventory[id] || 0) + 10;
+    toast('+10 каждого буста');
+    saveState();
+  });
+
+  document.getElementById('admThemes').addEventListener('click', () => {
+    for (const t of [...THEMES, 'halloween', 'time', 'darkness']) {
+      if (!state.themesOwned.includes(t)) state.themesOwned.push(t);
+    }
+    toast('Выданы все темы');
+    saveState();
+  });
+
+  document.getElementById('admStuffs').addEventListener('click', () => {
+    for (const id of Object.keys(STUFFS)) state.stuffs[id] = true;
+    toast('Выданы все бадди');
+    saveState();
+  });
+
+  document.getElementById('admAnims').addEventListener('click', () => {
+    if (!state.animationsOwned.includes('spiders')) state.animationsOwned.push('spiders');
+    toast('Выданы все анимки');
+    saveState();
+  });
+
+  document.getElementById('admAll').addEventListener('click', () => {
+    for (const s of ALL_SMILEYS) if (!state.inventory.includes(s)) state.inventory.push(s);
+    for (const id of Object.keys(BOOSTS)) state.boostInventory[id] = (state.boostInventory[id] || 0) + 10;
+    for (const t of [...THEMES, 'halloween', 'time', 'darkness']) {
+      if (!state.themesOwned.includes(t)) state.themesOwned.push(t);
+    }
+    for (const id of Object.keys(STUFFS)) state.stuffs[id] = true;
+    if (!state.animationsOwned.includes('spiders')) state.animationsOwned.push('spiders');
+    state.hasStar = true;
+    toast('Выдано ВСЁ');
+    renderHeader(); saveState();
+  });
+
+  document.getElementById('admStar').addEventListener('click', () => {
+    state.hasStar = true;
+    toast('⭐ Звезда выдана');
+    renderHeader(); saveState();
+  });
+
+  document.getElementById('admGlitch').addEventListener('click', () => {
+    if (typeof triggerGlitch === 'function') triggerGlitch();
+  });
+
+  document.getElementById('admIntro').addEventListener('click', () => {
+    state.introSeen = false;
+    saveState();
+    toast('Вступление сброшено');
+  });
+
+  document.getElementById('admReset').addEventListener('click', () => {
+    if (confirm('Сбросить сохранение? Необратимо.')) {
+      localStorage.removeItem('smileyClickerSave_v5');
+      localStorage.removeItem('smileyClickerSave_v5_backup');
+      location.reload();
+    }
+  });
+}
+
+/* ============================================================
+   КОНСОЛЬНЫЕ ЧИТ-КОМАНДЫ (для тестов)
+============================================================ */
+
+window.GiveAll = function() {
+  // 1. Даём дофига смайлов
+  state.balance += 1000000000;
+  
+  // 2. Выдаём все смайлы
+  if (typeof ALL_SMILEYS !== 'undefined') {
+    for (const s of ALL_SMILEYS) {
+      if (!state.inventory.includes(s)) state.inventory.push(s);
+    }
   }
-}, 120000);
+  
+  // 3. Выдаём все темы
+  if (typeof THEMES !== 'undefined') {
+    for (const t of [...THEMES, 'halloween', 'time', 'darkness']) {
+      if (!state.themesOwned.includes(t)) state.themesOwned.push(t);
+    }
+  }
+  
+  // 4. Выдаём всех бадди
+  if (typeof STUFFS !== 'undefined') {
+    for (const id of Object.keys(STUFFS)) {
+      state.stuffs[id] = true;
+    }
+  }
+  
+  // 5. Выдаём все анимки
+  if (!state.animationsOwned.includes('spiders')) {
+    state.animationsOwned.push('spiders');
+  }
+  
+  // 6. Выдаём все бусты (по 10 штук)
+  if (typeof BOOSTS !== 'undefined') {
+    for (const id of Object.keys(BOOSTS)) {
+      state.boostInventory[id] = (state.boostInventory[id] || 0) + 10;
+    }
+  }
+
+  // 7. Даём Звезду и 1 000 000 конфет
+  state.hasStar = true;
+  if (state.halloween) state.halloween.candy += 1000000;
+
+  // 8. Сохраняем и перерисовываем
+  saveState();
+  if (typeof render === 'function') render();
+  if (typeof renderHeader === 'function') renderHeader();
+  console.log('%c✅ GiveAll() выполнено! Выдано ВСЁ.', 'color: #00ff00; font-size: 16px; font-weight: bold;');
+};
+
+window.GiveMoney = function(amount = 1000000) {
+  state.balance += amount;
+  saveState();
+  if (typeof renderHeader === 'function') renderHeader();
+  console.log(`%c✅ +${amount} смайлов`, 'color: #ffd700;');
+};
+
+window.GiveGifts = function(amount = 50) {
+  state.totalGiftsReceived = (state.totalGiftsReceived || 0) + amount;
+  saveState();
+  if (typeof renderNewYear === 'function') renderNewYear();
+  console.log(`%c✅ +${amount} подарков (для магазина)`, 'color: #ff6b6b;');
+};
