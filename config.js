@@ -97,12 +97,13 @@ const SMILEYS = {
   '🕵‍♂️': { tier: 'people', buff: { clickMul: 0.05, cpsMul: 0.05 }, label: '+5% всё' },
   '💂‍♂️': { tier: 'people', buff: { clickMul: 0.05, cpsMul: 0.05 }, label: '+5% всё' },
   '🥷': { tier: 'people', buff: { clickMul: 1.00, cpsMul: 1.00 }, label: '+100% всё (ниндзя!)' },
+  '=)': { tier: 'thematic',buff: { clickMul: 0.5, cpsMul: 0.5 },label: '+50% всё (Улыбка)' },
 };
 
 const NORMAL_SMILEYS = ['😆', '😄', '🙂'];
 const GOLD_SMILEYS = ['😇', '🤑', '🧐', '😎', '🏆'];
 const LEGENDARY_SMILEYS = ['🐉', '🦄'];
-const THEMATIC_SMILEYS = ['🔥', '💎', '🌈', '🧊', '⏳', '🎰', '🪙', '🍀'];
+const THEMATIC_SMILEYS = ['🔥', '💎', '🌈', '🧊', '⏳', '🎰', '🪙', '🍀', '=)'];
 const DARKNESS_SMILEYS = ['😈', '👿', '💀', '☠', '👹', '👻', '🫀'];
 const PEOPLE_SMILEYS = ['🙋‍♂️', '🧏‍♂️', '🙇‍♂️', '🤦‍♂️', '🤷‍♂️', '👨‍🔧', '👨‍⚖️', '👨‍🌾', '👨‍🏫', '👨‍🎓', '👨‍🍳', '👨‍🏭', '👨‍💼', '👨‍🔬', '👨‍💻', '👨‍🎤', '👨‍🎨', '👨‍✈️', '👨‍🚀', '👨‍🚒', '👮‍♂️', '🕵‍♂️', '💂‍♂️', '🥷'];
 const ALL_SMILEYS = [
