@@ -32,13 +32,13 @@ function defaultState() {
     crashHistory: [],
     quickBets: [100, 1000, 10000, 100000, 1000000],
     adminFree: false,
-    introSeen: true, // интро убрали
+    introSeen: true,
     compensationClaimed: false,
     compensationAmount: 0,
     compensationShown: false,
 
     stats: {
-      clicks: 0, upgrades: 0, cases: 0, crafts: 0,
+      clicks: 0, upgrades: 0, cases: 0,
       crashBest: 0, maxBalance: 0, smileysCount: 0,
     },
     achievements: {},
@@ -77,8 +77,8 @@ function defaultState() {
     activeStuff: 'elf',
     newyearSeen: false,
 
-    boosts: {},            // { click5: expireTimestamp }
-    boostInventory: {},    // { click5: 2, cps2: 0, ... }
+    boosts: {},
+    boostInventory: {},
 
     advent: { claimed: {} },
 
@@ -95,6 +95,10 @@ function defaultState() {
 
     /* ===== ЗВЕЗДА ★ ===== */
     hasStar: false,
+
+    /* ===== КАСТОМНЫЕ СМАЙЛЫ ИЗ МИНИ-ИГР ===== */
+    customSmileys: {},
+    customItems: {},
 
     /* ===== HALLOWEEN ===== */
     halloween: {
@@ -195,6 +199,10 @@ function migrate(s) {
   };
 
   if (typeof merged.hasStar !== 'boolean') merged.hasStar = false;
+
+  /* ===== КАСТОМНЫЕ СМАЙЛЫ И ПРЕДМЕТЫ ===== */
+  merged.customSmileys = (s.customSmileys && typeof s.customSmileys === 'object') ? s.customSmileys : {};
+  merged.customItems = (s.customItems && typeof s.customItems === 'object') ? s.customItems : {};
 
   if (Array.isArray(merged.halloween.passClaimed) && merged.halloween.passClaimed.includes(4)) {
     if (!merged.themesOwned.includes('halloween')) merged.themesOwned.push('halloween');
@@ -306,6 +314,21 @@ function loadState() {
   try {
     migrated = migrateHalloweenCompensation(migrated);
   } catch (e) {}
+
+  /* ===== ВОССТАНОВЛЕНИЕ КАСТОМНЫХ СМАЙЛОВ ===== */
+  if (migrated.customSmileys) {
+    for (const char in migrated.customSmileys) {
+      if (!SMILEYS[char]) {
+        SMILEYS[char] = {
+          tier: 'thematic',
+          buff: migrated.customSmileys[char].buff || { clickMul: 0.5, cpsMul: 0.5 },
+          label: migrated.customSmileys[char].label || 'Смайл из мини-игры'
+        };
+        if (!THEMATIC_SMILEYS.includes(char)) THEMATIC_SMILEYS.push(char);
+        if (!ALL_SMILEYS.includes(char)) ALL_SMILEYS.push(char);
+      }
+    }
+  }
 
   return migrated;
 }
@@ -446,7 +469,7 @@ function activateBoost(boostId) {
 }
 
 function tickBoosts() {
-  if (!ENABLE_NEWYEAR) return false; // заморозка
+  if (!ENABLE_NEWYEAR) return false;
   const now = Date.now();
   let changed = false;
   for (const id of Object.keys(state.boosts || {})) {
@@ -643,44 +666,35 @@ function claimAdvent(day) {
 }
 
 /* ============================================================
-   NEWYEAR: награды
+   NEWYEAR: награды и магазин
 ============================================================ */
-function rollGiftReward() {
-  const total = NEWYEAR_GIFT_REWARDS.reduce((a, r) => a + r.weight, 0);
-  let r = Math.random() * total;
-  for (const reward of NEWYEAR_GIFT_REWARDS) {
-    if (r < reward.weight) return reward;
-    r -= reward.weight;
-  }
-  return NEWYEAR_GIFT_REWARDS[0];
-}
-
 function giveGiftsToElf() {
-  if (!state.gifts || state.gifts <= 0) { toast('Нет подарков!'); return; }
-  
+  if (!state.gifts || state.gifts <= 0) {
+    if (typeof toast === 'function') toast('Нет подарков!');
+    return;
+  }
+
   const count = state.gifts;
   state.gifts = 0;
   state.totalGiftsReceived = (state.totalGiftsReceived || 0) + count;
-  
-  toast(`🎁 Сдано подарков: ${count}. Всего: ${state.totalGiftsReceived}`);
-  vibrateNotification('success');
+
+  if (typeof toast === 'function') toast(`🎁 Сдано: ${count}. Всего: ${state.totalGiftsReceived}`);
+  if (typeof vibrateNotification === 'function') vibrateNotification('success');
   addElo(ELO_REWARDS.eventAction);
-  
+
   if (typeof renderNewYear === 'function') renderNewYear();
-  if (typeof currentTab === 'stuff') renderStuff();
-  renderHeader();
+  if (typeof currentTab !== 'undefined' && currentTab === 'stuff') renderStuff();
+  if (typeof renderHeader === 'function') renderHeader();
   saveState();
 }
 
-/* ============================================================
-   МАГАЗИН НОВОГО ГОДА — покупка
-============================================================ */
 function buyNewYearShopItem(itemId) {
+  if (typeof NEWYEAR_SHOP === 'undefined') return;
   const item = NEWYEAR_SHOP.find(i => i.id === itemId);
   if (!item) return;
 
-  if (state.totalGiftsReceived < item.price) {
-    toast('Недостаточно сданных подарков!');
+  if ((state.totalGiftsReceived || 0) < item.price) {
+    if (typeof toast === 'function') toast('Недостаточно сданных подарков!');
     return;
   }
 
@@ -697,10 +711,10 @@ function buyNewYearShopItem(itemId) {
     state.balance += item.amount;
   }
 
-  vibrateNotification('success');
-  toast(`✅ Куплено: ${item.label}`);
-  renderNewYear(); // перерисовываем вкладку
-  renderHeader();
+  if (typeof vibrateNotification === 'function') vibrateNotification('success');
+  if (typeof toast === 'function') toast(`✅ Куплено: ${item.label}`);
+  if (typeof renderNewYear === 'function') renderNewYear();
+  if (typeof renderHeader === 'function') renderHeader();
   saveState();
 }
 
@@ -780,4 +794,4 @@ function formatNumber(n) {
   n = Math.floor(n);
   if (typeof fmt === 'function') return fmt(n);
   return n.toString();
-     }
+}
