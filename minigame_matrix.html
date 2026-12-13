@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Взлом Матрицы</title>
+<script src="sdk.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #050505;
+    color: #0f0;
+    font-family: 'Courier New', Courier, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    text-align: center;
+    padding: 20px;
+    overflow: hidden;
+  }
+
+  /* Эффект падающего кода на фоне */
+  .matrix-bg {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: -1;
+    opacity: 0.15;
+    pointer-events: none;
+  }
+
+  .container {
+    background: rgba(0, 0, 0, 0.8);
+    border: 2px solid #0f0;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 30px rgba(0, 255, 0, 0.2);
+    max-width: 400px;
+    width: 100%;
+    z-index: 1;
+  }
+
+  h1 { font-size: 20px; margin-bottom: 10px; text-shadow: 0 0 10px #0f0; text-transform: uppercase; }
+  p { font-size: 13px; margin-bottom: 20px; opacity: 0.8; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .cell {
+    background: #000;
+    border: 1px solid #0f0;
+    color: #0f0;
+    font-size: 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.1s;
+    user-select: none;
+  }
+  .cell:hover { background: #0f0; color: #000; }
+  .cell:active { transform: scale(0.9); }
+
+  .cell.wrong {
+    background: #f00 !important;
+    color: #fff !important;
+    border-color: #f00 !important;
+    animation: shake 0.3s;
+  }
+  .cell.correct {
+    background: #0f0 !important;
+    color: #000 !important;
+    border-color: #0f0 !important;
+    box-shadow: 0 0 20px #0f0;
+  }
+
+  @keyframes shake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-5px); }
+    100% { transform: translateX(0); }
+  }
+
+  .status { font-weight: bold; margin-bottom: 10px; min-height: 20px; }
+  .hidden { display: none !important; }
+
+  button {
+    background: transparent;
+    border: 2px solid #0f0;
+    color: #0f0;
+    padding: 12px;
+    font-size: 16px;
+    font-family: inherit;
+    cursor: pointer;
+    width: 100%;
+    font-weight: bold;
+    transition: 0.3s;
+    margin-top: 10px;
+  }
+  button:hover, button:active { background: #0f0; color: #000; }
+</style>
+</head>
+<body>
+
+<canvas class="matrix-bg" id="matrixCanvas"></canvas>
+
+<div class="container">
+  <div id="gameScreen">
+    <h1>Взлом Матрицы</h1>
+    <p>Найди символ, который выбивается из системы.</p>
+    <div class="status" id="statusMsg">Уровень 1 / 3</div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div id="winScreen" class="hidden">
+    <h1 style="color: #0f0;">ДОСТУП ПОЛУЧЕН</h1>
+    <p>Ты взломал матрицу и нашёл скрытый код.</p>
+    <p style="font-size: 24px; color: #fff; margin: 20px 0;">(╯°□°）╯︵ ┻━┻</p>
+    <button id="claimBtn">ЗАБРАТЬ НАГРАДУ</button>
+  </div>
+</div>
+
+<script>
+  // --- 1. Логика мини-игры ---
+  const symbols = ['1', '0', 'X', 'Y', 'Z', '#', '@', '$', '%', '&'];
+  let currentLevel = 1;
+  const maxLevel = 3;
+  let correctSymbol = '';
+  let bugSymbol = '';
+
+  const gridEl = document.getElementById('grid');
+  const statusMsg = document.getElementById('statusMsg');
+  const gameScreen = document.getElementById('gameScreen');
+  const winScreen = document.getElementById('winScreen');
+
+  // Генерация уровня
+  function generateLevel() {
+    // Выбираем 2 разных символа
+    const shuffled = symbols.sort(() => 0.5 - Math.random());
+    correctSymbol = shuffled[0];
+    bugSymbol = shuffled[1];
+
+    // Генерируем сетку 4x4 (16 ячеек)
+    const gridSize = 16;
+    const bugIndex = Math.floor(Math.random() * gridSize);
+    gridEl.innerHTML = '';
+
+    for (let i = 0; i < gridSize; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.textContent = (i === bugIndex) ? bugSymbol : correctSymbol;
+      cell.dataset.isBug = (i === bugIndex) ? 'true' : 'false';
+      
+      cell.addEventListener('click', () => handleCellClick(cell));
+      gridEl.appendChild(cell);
+    }
+  }
+
+  // Обработка клика
+  function handleCellClick(cell) {
+    if (cell.dataset.isBug === 'true') {
+      // Нашли баг!
+      cell.classList.add('correct');
+      if (currentLevel < maxLevel) {
+        currentLevel++;
+        statusMsg.textContent = `Уровень ${currentLevel} / ${maxLevel}`;
+        setTimeout(() => {
+          // Очищаем классы и генерируем новый уровень
+          document.querySelectorAll('.cell').forEach(c => c.classList.remove('correct', 'wrong'));
+          generateLevel();
+        }, 500);
+      } else {
+        // Победа!
+        setTimeout(winGame, 500);
+      }
+    } else {
+      // Ошибка
+      cell.classList.add('wrong');
+      setTimeout(() => cell.classList.remove('wrong'), 300);
+    }
+  }
+
+  // Победа
+  function winGame() {
+    gameScreen.classList.add('hidden');
+    winScreen.classList.remove('hidden');
+  }
+
+  // --- 2. Награда ---
+  document.getElementById('claimBtn').addEventListener('click', () => {
+    if (window.SmileSDK) {
+      // Выдаём 5000 смайлов
+      SmileSDK.giveSmiles(5000);
+      
+      // Выдаём динамический смайл
+      SmileSDK.giveDynamicSmiley(
+        '(╯°□°）╯︵ ┻━┻', // Сам смайл
+        { clickMul: 0.5, cpsMul: 0.5 }, // Бафф +50%
+        '+50% всё (Стол)' // Название
+      );
+      
+      SmileSDK.toast('🎮 Матрица взломана! +5 000 и новый смайл');
+    }
+    window.close(); // Закрываем игру
+  });
+
+  // Старт
+  generateLevel();
+
+  // --- 3. Фоновая Матрица (для красоты) ---
+  const canvas = document.getElementById('matrixCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const columns = canvas.width / 20;
+  const drops = [];
+  for (let i = 0; i < columns; i++) drops[i] = 1;
+
+  const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  
+  function drawMatrix() {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = '#0F0';
+    ctx.font = '15px monospace';
+
+    for (let i = 0; i < drops.length; i++) {
+      const text = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(text, i * 20, drops[i] * 20);
+
+      if (drops[i] * 20 > canvas.height && Math.random() > 0.975) {
+        drops[i] = 0;
+      }
+      drops[i]++;
+    }
+  }
+  setInterval(drawMatrix, 50);
+</script>
+</body>
+</html>
