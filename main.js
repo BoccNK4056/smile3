@@ -402,51 +402,34 @@ setInterval(() => {
         if (typeof toast === 'function') toast(`🎮 Получен буст!`);
       }
       else if (action.type === 'custom_item') {
-  // Кастомный предмет (например, 🐟 Золотая рыбка)
-  // Можно хранить в state.customItems
-  if (!state.customItems) state.customItems = {};
-  state.customItems[action.payload.itemId] = {
-    name: action.payload.itemName,
-    icon: action.payload.icon,
-    date: Date.now()
-  };
+        if (!state.customItems) state.customItems = {};
+        state.customItems[action.payload.itemId] = {
+          name: action.payload.itemName,
+          icon: action.payload.icon,
+          date: Date.now()
+        };
+        if (typeof toast === 'function') toast(`🎮 Новый предмет: ${action.payload.icon} ${action.payload.itemName}`);
+      }
       else if (action.type === 'dynamic_smiley') {
-  const { smileyChar, buff, label } = action.payload;
-  
-  // 1. Добавляем в объект SMILEYS (если его там ещё нет)
-  if (!SMILEYS[smileyChar]) {
-    SMILEYS[smileyChar] = {
-      tier: 'thematic', // Или придумай новый тир 'dynamic'
-      buff: buff,
-      label: label
-    };
-  }
+        const { smileyChar, buff, label } = action.payload;
 
-  // 2. Добавляем в массив THEMATIC_SMILEYS (чтобы крафт/кейсы его видели)
-  if (!THEMATIC_SMILEYS.includes(smileyChar)) {
-    THEMATIC_SMILEYS.push(smileyChar);
-  }
+        if (!SMILEYS[smileyChar]) {
+          SMILEYS[smileyChar] = {
+            tier: 'thematic',
+            buff: buff,
+            label: label
+          };
+        }
 
-  // 3. Добавляем в ALL_SMILEYS (для админки и статистики)
-  if (!ALL_SMILEYS.includes(smileyChar)) {
-    ALL_SMILEYS.push(smileyChar);
-  }
+        if (!THEMATIC_SMILEYS.includes(smileyChar)) THEMATIC_SMILEYS.push(smileyChar);
+        if (!ALL_SMILEYS.includes(smileyChar)) ALL_SMILEYS.push(smileyChar);
+        if (!state.inventory.includes(smileyChar)) state.inventory.push(smileyChar);
 
-  // 4. Выдаём игроку в инвентарь
-  if (!state.inventory.includes(smileyChar)) {
-    state.inventory.push(smileyChar);
-  }
+        if (!state.customSmileys) state.customSmileys = {};
+        state.customSmileys[smileyChar] = { buff, label };
 
-  // 5. Сохраняем кастомные смайлы в state, чтобы они не пропали после перезагрузки
-  if (!state.customSmileys) state.customSmileys = {};
-  state.customSmileys[smileyChar] = { buff, label };
-
-  if (typeof toast === 'function') {
-    toast(`🎮 Новый смайл: ${smileyChar}`);
-  }
-}
-  if (typeof toast === 'function') toast(`🎮 Новый предмет: ${action.payload.icon} ${action.payload.itemName}`);
-}
+        if (typeof toast === 'function') toast(`🎮 Новый смайл: ${smileyChar}`);
+      }
       else if (action.type === 'toast') {
         if (typeof toast === 'function') toast(action.payload);
       }
@@ -455,6 +438,6 @@ setInterval(() => {
     saveState();
     if (typeof renderHeader === 'function') renderHeader();
     if (typeof render === 'function' && currentTab !== 'games') render(); 
-    
+
   } catch (e) { console.error('Ошибка наград мини-игр:', e); }
 }, 2000);
