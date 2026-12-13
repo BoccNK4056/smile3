@@ -381,7 +381,11 @@ setInterval(() => {
     localStorage.removeItem('smile_minigame_queue');
 
     for (const action of queue) {
-      if (action.type === 'smiles') {
+      if (action.type === 'shards') {
+        state.shards = (state.shards || 0) + action.payload;
+        if (typeof toast === 'function') toast(`🎮 Мини-игра: +${action.payload} 💠 Осколков`);
+      } 
+      else if (action.type === 'smiles') {
         state.balance += action.payload;
         if (typeof toast === 'function') toast(`🎮 Мини-игра: +${fmt(action.payload)} ${coinIcon()}`);
       } 
@@ -390,45 +394,6 @@ setInterval(() => {
           state.inventory.push(action.payload);
           if (typeof toast === 'function') toast(`🎮 Мини-игра: смайл ${action.payload}`);
         }
-      }
-      else if (action.type === 'achievement') {
-        if (!state.achievements[action.payload]) {
-          state.achievements[action.payload] = true;
-          if (typeof toast === 'function') toast(`🎮 Ачивка получена!`);
-        }
-      }
-      else if (action.type === 'boost') {
-        state.boostInventory[action.payload] = (state.boostInventory[action.payload] || 0) + 1;
-        if (typeof toast === 'function') toast(`🎮 Получен буст!`);
-      }
-      else if (action.type === 'custom_item') {
-        if (!state.customItems) state.customItems = {};
-        state.customItems[action.payload.itemId] = {
-          name: action.payload.itemName,
-          icon: action.payload.icon,
-          date: Date.now()
-        };
-        if (typeof toast === 'function') toast(`🎮 Новый предмет: ${action.payload.icon} ${action.payload.itemName}`);
-      }
-      else if (action.type === 'dynamic_smiley') {
-        const { smileyChar, buff, label } = action.payload;
-
-        if (!SMILEYS[smileyChar]) {
-          SMILEYS[smileyChar] = {
-            tier: 'thematic',
-            buff: buff,
-            label: label
-          };
-        }
-
-        if (!THEMATIC_SMILEYS.includes(smileyChar)) THEMATIC_SMILEYS.push(smileyChar);
-        if (!ALL_SMILEYS.includes(smileyChar)) ALL_SMILEYS.push(smileyChar);
-        if (!state.inventory.includes(smileyChar)) state.inventory.push(smileyChar);
-
-        if (!state.customSmileys) state.customSmileys = {};
-        state.customSmileys[smileyChar] = { buff, label };
-
-        if (typeof toast === 'function') toast(`🎮 Новый смайл: ${smileyChar}`);
       }
       else if (action.type === 'toast') {
         if (typeof toast === 'function') toast(action.payload);
