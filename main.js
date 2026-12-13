@@ -401,6 +401,17 @@ setInterval(() => {
         state.boostInventory[action.payload] = (state.boostInventory[action.payload] || 0) + 1;
         if (typeof toast === 'function') toast(`🎮 Получен буст!`);
       }
+      else if (action.type === 'custom_item') {
+  // Кастомный предмет (например, 🐟 Золотая рыбка)
+  // Можно хранить в state.customItems
+  if (!state.customItems) state.customItems = {};
+  state.customItems[action.payload.itemId] = {
+    name: action.payload.itemName,
+    icon: action.payload.icon,
+    date: Date.now()
+  };
+  if (typeof toast === 'function') toast(`🎮 Новый предмет: ${action.payload.icon} ${action.payload.itemName}`);
+}
       else if (action.type === 'toast') {
         if (typeof toast === 'function') toast(action.payload);
       }
