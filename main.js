@@ -410,6 +410,41 @@ setInterval(() => {
     icon: action.payload.icon,
     date: Date.now()
   };
+      else if (action.type === 'dynamic_smiley') {
+  const { smileyChar, buff, label } = action.payload;
+  
+  // 1. Добавляем в объект SMILEYS (если его там ещё нет)
+  if (!SMILEYS[smileyChar]) {
+    SMILEYS[smileyChar] = {
+      tier: 'thematic', // Или придумай новый тир 'dynamic'
+      buff: buff,
+      label: label
+    };
+  }
+
+  // 2. Добавляем в массив THEMATIC_SMILEYS (чтобы крафт/кейсы его видели)
+  if (!THEMATIC_SMILEYS.includes(smileyChar)) {
+    THEMATIC_SMILEYS.push(smileyChar);
+  }
+
+  // 3. Добавляем в ALL_SMILEYS (для админки и статистики)
+  if (!ALL_SMILEYS.includes(smileyChar)) {
+    ALL_SMILEYS.push(smileyChar);
+  }
+
+  // 4. Выдаём игроку в инвентарь
+  if (!state.inventory.includes(smileyChar)) {
+    state.inventory.push(smileyChar);
+  }
+
+  // 5. Сохраняем кастомные смайлы в state, чтобы они не пропали после перезагрузки
+  if (!state.customSmileys) state.customSmileys = {};
+  state.customSmileys[smileyChar] = { buff, label };
+
+  if (typeof toast === 'function') {
+    toast(`🎮 Новый смайл: ${smileyChar}`);
+  }
+}
   if (typeof toast === 'function') toast(`🎮 Новый предмет: ${action.payload.icon} ${action.payload.itemName}`);
 }
       else if (action.type === 'toast') {
