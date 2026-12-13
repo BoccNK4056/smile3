@@ -195,21 +195,13 @@
 
   // --- 2. Награда ---
   document.getElementById('claimBtn').addEventListener('click', () => {
-    if (window.SmileSDK) {
-      // Выдаём 5000 смайлов
-      SmileSDK.giveSmiles(5000);
-      
-      // Выдаём динамический смайл
-      SmileSDK.giveDynamicSmiley(
-        '(╯°□°）╯︵ ┻━┻', // Сам смайл
-        { clickMul: 0.5, cpsMul: 0.5 }, // Бафф +50%
-        '+50% всё (Стол)' // Название
-      );
-      
-      SmileSDK.toast('🎮 Матрица взломана! +5 000 и новый смайл');
-    }
-    window.close(); // Закрываем игру
-  });
+  if (window.SmileSDK) {
+    // Выдаём 5 осколков за прохождение
+    SmileSDK.giveShards(5); 
+    SmileSDK.toast('🎮 Матрица взломана! +5 💠 Осколков');
+  }
+  window.close();
+});
 
   // Старт
   generateLevel();
