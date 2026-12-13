@@ -12,6 +12,16 @@
 <link rel="stylesheet" href="aprilfools.css">
 <link rel="stylesheet" href="darkness.css">
 <link rel="stylesheet" href="halloween.css">
+<script>
+  window.onerror = function(msg, url, line) {
+    document.body.innerHTML = `<div style="color:red; padding:20px; font-size:18px; background:#fff; z-index:9999; position:absolute; top:0; left:0; width:100%;">
+      <b>Ошибка:</b> ${msg}<br>
+      <b>Файл:</b> ${url}<br>
+      <b>Строка:</b> ${line}
+    </div>`;
+    return false;
+  };
+</script>
 </head>
 <body>
 
