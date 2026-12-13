@@ -7,21 +7,36 @@
 ============================================================ */
 function renderGames() {
   if (!content) return;
-  content.innerHTML = `
-    <div class="section-title">🎮 Игры</div>
+  
+  let html = `<div class="section-title">🎮 Игры</div>`;
+  
+  // Краш
+  html += `
     <div class="card column">
       <div class="card-title" style="text-align:center;font-size:18px;margin-bottom:6px">🚀 Краш</div>
       <div class="card-sub" style="text-align:center;margin-bottom:10px">Множитель растёт — забери вовремя!</div>
       <button class="btn big" id="goCrash" style="width:100%">Играть в Краш</button>
     </div>
-    <div class="card column">
-      <div class="card-title" style="text-align:center;font-size:18px;margin-bottom:6px">⚒️ Крафт</div>
-      <div class="card-sub" style="text-align:center;margin-bottom:10px">3 обычных → gold, 5 gold → legendary, 10 любых → thematic</div>
-      <button class="btn big" id="goCraft" style="width:100%">Открыть Крафт</button>
-    </div>
   `;
-  document.getElementById('goCrash').addEventListener('click', () => { currentTab = 'crash'; renderTabs(); applyTheme(); renderCrash(); });
-  document.getElementById('goCraft').addEventListener('click', () => { currentTab = 'craft'; renderTabs(); applyTheme(); renderCraft(); });
+
+  // Мини-игры
+  html += `<div class="section-title" style="margin-top:20px">🕹️ Мини-игры</div>`;
+  for (const game of MINIGAMES) {
+    html += `
+      <div class="card">
+        <div class="card-info">
+          <div class="card-title">${game.name}</div>
+          <div class="card-sub">${game.desc}</div>
+        </div>
+        <button class="btn" onclick="window.open('${game.url}', '_blank')">Играть</button>
+      </div>
+    `;
+  }
+
+  content.innerHTML = html;
+
+  const crashBtn = document.getElementById('goCrash');
+  if (crashBtn) crashBtn.addEventListener('click', () => { currentTab = 'crash'; renderTabs(); applyTheme(); renderCrash(); });
 }
 
 /* ============================================================
@@ -227,160 +242,7 @@ function cashOut() {
   setTimeout(() => { if (currentTab === 'crash') renderCrash(); }, 900);
 }
 
-/* ============================================================
-   CRAFT
-============================================================ */
-let craftSession = null;
 
-function renderCraft() {
-  if (!content) return;
-
-  const counts = {
-    normal: state.inventory.filter(s => SMILEYS[s]?.tier === 'normal').length,
-    gold: state.inventory.filter(s => SMILEYS[s]?.tier === 'gold').length,
-    any: state.inventory.length,
-  };
-
-  const recipes = CRAFT_RECIPES.map((r, i) => {
-    const have = r.from === 'any' ? counts.any : (counts[r.from] || 0);
-    const can = have >= r.fromCount;
-    const label = `${r.fromCount} ${r.from === 'any' ? 'любых' : (r.from === 'normal' ? 'обычных' : 'gold')} → 1 ${r.to}`;
-    return `<div class="card"><div class="card-info"><div class="card-title">${label}</div><div class="card-sub">У тебя: ${have} / ${r.fromCount}</div></div><button class="btn" data-recipe="${i}" ${!can ? 'disabled' : ''}>Крафт</button></div>`;
-  }).join('');
-
-  content.innerHTML = `
-    <div class="section-title">⚒️ Крафт смайлов</div>
-    <div class="craft-info">Прозрачный крафт: 100% шанс. QTE даёт бонус (7/10 → +1 смайл).<br><b>Сними нужные смайлы с полки!</b></div>
-    <div class="qte-status" id="qteStatus">Выбери рецепт</div>
-    <div class="craft-area" id="craftArea"></div>
-    ${recipes}
-    <button class="btn" id="backGames" style="width:100%;margin-top:8px">Назад</button>
-  `;
-
-  document.getElementById('backGames').addEventListener('click', () => { currentTab = 'games'; renderTabs(); applyTheme(); renderGames(); });
-  content.querySelectorAll('[data-recipe]').forEach(b => {
-    b.addEventListener('click', () => startCraftRecipe(+b.dataset.recipe));
-  });
-}
-
-function startCraftRecipe(idx) {
-  const r = CRAFT_RECIPES[idx];
-  if (!r) return;
-
-  const onShelf = state.shelf.some(s => {
-    if (!s) return false;
-    if (r.from === 'any') return !!SMILEYS[s];
-    return SMILEYS[s]?.tier === r.from;
-  });
-  if (onShelf) { toast('Сними нужные смайлы с полки!'); return; }
-
-  const pool = state.inventory.filter(s => {
-    if (r.from === 'any') return !!SMILEYS[s];
-    return SMILEYS[s]?.tier === r.from;
-  });
-  if (pool.length < r.fromCount) { toast('Не хватает смайлов'); return; }
-
-  craftSession = { recipe: r, round: 0, total: CRAFT_QTE_ROUNDS, hits: 0 };
-  const area = document.getElementById('craftArea');
-  const status = document.getElementById('qteStatus');
-  if (!area || !status) return;
-  area.innerHTML = '';
-  status.textContent = 'Приготовься...';
-  setTimeout(() => nextCraftRound(), 400);
-}
-
-function nextCraftRound() {
-  if (!craftSession) return;
-  if (craftSession.round >= craftSession.total) { finishCraft(); return; }
-  craftSession.round++;
-  const area = document.getElementById('craftArea');
-  const status = document.getElementById('qteStatus');
-  if (!area || !status) { craftSession = null; return; }
-
-  status.textContent = `Раунд ${craftSession.round} / ${craftSession.total} · Попаданий: ${craftSession.hits}`;
-
-  const rect = area.getBoundingClientRect();
-  const size = 70;
-  const x = Math.random() * (rect.width - size);
-  const y = Math.random() * (rect.height - size);
-  const target = document.createElement('div');
-  target.className = 'qte-target';
-  target.style.left = x + 'px';
-  target.style.top = y + 'px';
-  target.textContent = craftSession.round;
-
-  let reacted = false;
-  const timeLimit = 1200 - craftSession.round * 50;
-  const timeout = setTimeout(() => {
-    if (reacted) return;
-    reacted = true;
-    target.remove();
-    setTimeout(() => nextCraftRound(), 200);
-  }, Math.max(500, timeLimit));
-
-  target.addEventListener('click', () => {
-    if (reacted) return;
-    reacted = true;
-    clearTimeout(timeout);
-    craftSession.hits++;
-    target.classList.add('hit');
-    vibrate('light');
-    setTimeout(() => { target.remove(); nextCraftRound(); }, 200);
-  });
-
-  area.innerHTML = '';
-  area.appendChild(target);
-}
-
-function finishCraft() {
-  if (!craftSession) return;
-  const { recipe, hits, total } = craftSession;
-  const success = hits >= CRAFT_QTE_NEEDED;
-  craftSession = null;
-
-  let need = recipe.fromCount;
-  for (let i = state.inventory.length - 1; i >= 0 && need > 0; i--) {
-    const s = state.inventory[i];
-    const isMatch = recipe.from === 'any' ? !!SMILEYS[s] : SMILEYS[s]?.tier === recipe.from;
-    if (isMatch) { state.inventory.splice(i, 1); need--; }
-  }
-
-  let pool;
-  if (recipe.to === 'gold') pool = GOLD_SMILEYS;
-  else if (recipe.to === 'legendary') pool = LEGENDARY_SMILEYS;
-  else pool = THEMATIC_SMILEYS;
-
-  const drop = pool[Math.floor(Math.random() * pool.length)];
-  const isDup = state.inventory.includes(drop);
-
-  if (isDup) {
-    state.balance += THEMATIC_CASE_REFUND;
-    toast(`Крафт: дубликат ${drop} → +${fmt(THEMATIC_CASE_REFUND)}`);
-  } else {
-    state.inventory.push(drop);
-    toast(`✅ Крафт: ${drop}!`);
-  }
-
-  if (success) {
-    const bonus = pool[Math.floor(Math.random() * pool.length)];
-    if (!state.inventory.includes(bonus)) {
-      state.inventory.push(bonus);
-      toast(`🎯 QTE-бонус: ${bonus}!`);
-    } else {
-      state.balance += THEMATIC_CASE_REFUND;
-      toast(`🎯 QTE: дубликат ${bonus} → +${fmt(THEMATIC_CASE_REFUND)}`);
-    }
-  } else {
-    toast(`QTE: ${hits}/${total} — без бонуса`);
-  }
-
-  bumpStat('crafts');
-  bumpDaily('dCrafts');
-  addElo(ELO_REWARDS.craft);
-  saveState();
-  renderCraft();
-  renderHeader();
-}
 
 /* ============================================================
    SETTINGS
