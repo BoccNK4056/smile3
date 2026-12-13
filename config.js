@@ -233,7 +233,7 @@ const DAILY_QUESTS_POOL = [
   { id: 'q_cases',   title: 'Открой {goal} кейса',    stat: 'dCases',    mode: 'fixed', goalBase: 2,    goalMax: 2 },
   { id: 'q_upg',     title: 'Купи {goal} апгрейда',   stat: 'dUpgrades', mode: 'fixed', goalBase: 2,    goalMax: 2 },
   { id: 'q_knock',   title: 'Постучи в дверь',        stat: 'dKnocks',   mode: 'fixed', goalBase: 1,    goalMax: 1 },
-  { id: 'q_craft',   title: 'Скрафти {goal} смайл',   stat: 'dCrafts',   mode: 'fixed', goalBase: 1,    goalMax: 1 },
+  
 ];
 
 /* ============================================================
@@ -249,8 +249,7 @@ const ACHIEVEMENTS = [
   { id: 'cases_1',      icon: '📦', title: 'Первый кейс',       desc: 'Открой 1 кейс',             goal: 1,         stat: 'cases',        reward: { smilesBase: 500 } },
   { id: 'cases_10',     icon: '📦', title: '10 кейсов',         desc: 'Открой 10 кейсов',          goal: 10,        stat: 'cases',        reward: { smilesBase: 10000 } },
   { id: 'cases_50',     icon: '📦', title: '50 кейсов',         desc: 'Открой 50 кейсов',          goal: 50,        stat: 'cases',        reward: { smiley: '💎' } },
-  { id: 'craft_1',      icon: '⚒️', title: 'Первый крафт',      desc: 'Скрафти 1 смайл',           goal: 1,         stat: 'crafts',       reward: { smilesBase: 5000 } },
-  { id: 'craft_5',      icon: '⚒️', title: '5 крафтов',         desc: 'Скрафти 5 смайлов',         goal: 5,         stat: 'crafts',       reward: { smiley: '🌈' } },
+  
   { id: 'crash_2x',     icon: '🚀', title: 'Краш ×2',           desc: 'Выиграй краш ×2',           goal: 2,         stat: 'crashBest',    reward: { smilesBase: 1000 } },
   { id: 'crash_5x',     icon: '🚀', title: 'Краш ×5',           desc: 'Выиграй краш ×5',           goal: 5,         stat: 'crashBest',    reward: { smiley: '🎰' } },
   { id: 'balance_1m',   icon: '💰', title: 'Миллионер',         desc: 'Накопи 1 000 000 c',        goal: 1000000,   stat: 'maxBalance',   reward: { smilesBase: 50000 } },
@@ -269,16 +268,7 @@ const SECRET_ACHIEVEMENT = {
   reward: { theme: 'darkness', smilesBase: 1000000 },
 };
 
-/* ============================================================
-   КРАФТ
-============================================================ */
-const CRAFT_RECIPES = [
-  { from: 'normal', fromCount: 3,  to: 'gold',      toCount: 1 },
-  { from: 'gold',   fromCount: 5,  to: 'legendary', toCount: 1 },
-  { from: 'any',    fromCount: 10, to: 'thematic',  toCount: 1 },
-];
-const CRAFT_QTE_ROUNDS = 10;
-const CRAFT_QTE_NEEDED = 7;
+
 
 /* ============================================================
    КРАШ
@@ -482,3 +472,11 @@ const DARKNESS_REQ = {
   infoClicks: 4,
   code: '4056',
 };
+
+/* ============================================================
+   MINIGAMES
+============================================================ */
+const MINIGAMES = [
+  { id: 'memory', name: '🧠 Найди пару', url: 'minigame_memory.html', desc: 'Классическая игра на память' },
+  { id: 'speed', name: '⚡ Скоростной клик', url: 'minigame_speed.html', desc: 'Успей кликнуть 50 раз' },
+];
