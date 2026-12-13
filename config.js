@@ -480,3 +480,13 @@ const MINIGAMES = [
   { id: 'matrix', name: '🟢 Взлом Матрицы', url: 'minigame_matrix.html', desc: 'Найди баг в системе' },
   // ... другие игры
 ];
+
+/* ============================================================
+   ОСКОЛКИ (валюта мини-игр)
+============================================================ */
+// (опционально) магазин, где можно тратить осколки
+const SHARDS_SHOP = [
+  { id: 'sh_boost', type: 'boost', boostId: 'click5', price: 5, label: '⚡ Буст ×5 клик' },
+  { id: 'sh_smiley', type: 'smiley', smiley: '=)', price: 50, label: 'Смайл =)' },
+  { id: 'sh_smiles', type: 'smiles', amount: 100000, price: 10, label: '💰 100 000 смайлов' },
+];
