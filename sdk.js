@@ -100,4 +100,13 @@ window.SmileSDK = {
       localStorage.setItem('smile_minigame_queue', JSON.stringify(queue));
     } catch(e) { console.error('SDK Error:', e); }
   }
+  /* ===== Новое: Динамический смайл ===== */
+giveDynamicSmiley: function(smileyChar, buff, label) {
+  // buff = { clickMul: 1.0, cpsMul: 1.0 } (например)
+  this._sendAction('dynamic_smiley', { 
+    smileyChar, 
+    buff: buff || { clickMul: 0.5, cpsMul: 0.5 }, 
+    label: label || 'Смайл из мини-игры' 
+  });
+}
 };
