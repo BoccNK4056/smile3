@@ -33,10 +33,29 @@ function renderGames() {
     `;
   }
 
+  // Магазин осколков
+  html += `<div class="section-title" style="margin-top:20px">💠 Магазин осколков (Баланс: ${state.shards || 0})</div>`;
+  for (const item of SHARDS_SHOP) {
+    const canBuy = (state.shards || 0) >= item.price;
+    html += `
+      <div class="card">
+        <div class="card-info">
+          <div class="card-title">${item.label}</div>
+          <div class="card-sub">Цена: ${item.price} 💠</div>
+        </div>
+        <button class="btn" data-shard-buy="${item.id}" ${!canBuy ? 'disabled' : ''}>Купить</button>
+      </div>
+    `;
+  }
+
   content.innerHTML = html;
 
   const crashBtn = document.getElementById('goCrash');
   if (crashBtn) crashBtn.addEventListener('click', () => { currentTab = 'crash'; renderTabs(); applyTheme(); renderCrash(); });
+
+  content.querySelectorAll('[data-shard-buy]').forEach(btn => {
+    btn.addEventListener('click', () => buyShardsShopItem(btn.dataset.shardBuy));
+  });
 }
 
 /* ============================================================
