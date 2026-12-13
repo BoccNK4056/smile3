@@ -284,12 +284,22 @@ function renderAdmin(container) {
   });
 
   document.getElementById('admReset').addEventListener('click', () => {
-    if (confirm('Сбросить сохранение? Необратимо.')) {
-      localStorage.removeItem('smileyClickerSave_v5');
-      localStorage.removeItem('smileyClickerSave_v5_backup');
-      location.reload();
-    }
-  });
+  if (!confirm('Сбросить сохранение? Необратимо.')) return;
+  
+  try {
+    localStorage.removeItem('smileyClickerSave_v5');
+    localStorage.removeItem('smileyClickerSave_v5_backup');
+    localStorage.removeItem('smileyClickerSave');
+    localStorage.removeItem('smileyClickerSave_backup');
+    localStorage.removeItem('smile_minigame_queue');
+    localStorage.clear(); 
+  } catch (e) {
+    console.error('Ошибка очистки', e);
+  }
+  
+  // Принудительная перезагрузка с обходом кэша
+  location.href = location.pathname + '?reset=' + Date.now();
+});
 }
 
 /* ============================================================
@@ -357,3 +367,48 @@ window.GiveGifts = function(amount = 50) {
   if (typeof renderNewYear === 'function') renderNewYear();
   console.log(`%c✅ +${amount} подарков (для магазина)`, 'color: #ff6b6b;');
 };
+
+
+/* ============================================================
+   ПРИЁМ НАГРАД ОТ МИНИ-ИГР
+============================================================ */
+setInterval(() => {
+  try {
+    const raw = localStorage.getItem('smile_minigame_queue');
+    if (!raw) return;
+    const queue = JSON.parse(raw);
+    if (!queue || queue.length === 0) return;
+    localStorage.removeItem('smile_minigame_queue');
+
+    for (const action of queue) {
+      if (action.type === 'smiles') {
+        state.balance += action.payload;
+        if (typeof toast === 'function') toast(`🎮 Мини-игра: +${fmt(action.payload)} ${coinIcon()}`);
+      } 
+      else if (action.type === 'smiley') {
+        if (!state.inventory.includes(action.payload)) {
+          state.inventory.push(action.payload);
+          if (typeof toast === 'function') toast(`🎮 Мини-игра: смайл ${action.payload}`);
+        }
+      }
+      else if (action.type === 'achievement') {
+        if (!state.achievements[action.payload]) {
+          state.achievements[action.payload] = true;
+          if (typeof toast === 'function') toast(`🎮 Ачивка получена!`);
+        }
+      }
+      else if (action.type === 'boost') {
+        state.boostInventory[action.payload] = (state.boostInventory[action.payload] || 0) + 1;
+        if (typeof toast === 'function') toast(`🎮 Получен буст!`);
+      }
+      else if (action.type === 'toast') {
+        if (typeof toast === 'function') toast(action.payload);
+      }
+    }
+
+    saveState();
+    if (typeof renderHeader === 'function') renderHeader();
+    if (typeof render === 'function' && currentTab !== 'games') render(); 
+    
+  } catch (e) { console.error('Ошибка наград мини-игр:', e); }
+}, 2000);
