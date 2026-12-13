@@ -19,6 +19,7 @@ function defaultState() {
   return {
     version: CURRENT_VERSION,
     balance: 0,
+    shards: 0,
     upgrades,
     shelfLevel: 0,
     inventory: [],
@@ -214,6 +215,7 @@ function migrate(s) {
   if (typeof merged.compensationAmount !== 'number') merged.compensationAmount = 0;
   if (typeof merged.adminFree !== 'boolean') merged.adminFree = false;
   if (typeof merged.balance !== 'number' || !isFinite(merged.balance)) merged.balance = 0;
+  if (typeof merged.shards !== 'number' || !isFinite(merged.shards)) merged.shards = 0;
   if (typeof merged.pendingOffline !== 'number' || !isFinite(merged.pendingOffline)) merged.pendingOffline = 0;
 
   /* ===== НОВЫЙ ГОД: сброс подарков при выключенном ивенте ===== */
@@ -781,6 +783,31 @@ function grantReward(reward, msg) {
   if (msg && typeof toast === 'function') toast(msg);
   if (typeof renderHeader === 'function') renderHeader();
 }
+function buyShardsShopItem(itemId) {
+  const item = SHARDS_SHOP.find(i => i.id === itemId);
+  if (!item) return;
+
+  if (state.shards < item.price) {
+    if (typeof toast === 'function') toast('Недостаточно осколков!');
+    return;
+  }
+
+  state.shards -= item.price;
+
+  if (item.type === 'boost') {
+    state.boostInventory[item.boostId] = (state.boostInventory[item.boostId] || 0) + 1;
+  } else if (item.type === 'smiley') {
+    if (!state.inventory.includes(item.smiley)) state.inventory.push(item.smiley);
+    else state.balance += 50000;
+  } else if (item.type === 'smiles') {
+    state.balance += item.amount;
+  }
+
+  if (typeof toast === 'function') toast(`✅ Куплено: ${item.label}`);
+  if (typeof render === 'function') render();
+  saveState();
+}
+
 
 /* ============================================================
    УТИЛИТЫ
