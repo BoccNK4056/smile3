@@ -477,6 +477,7 @@ const DARKNESS_REQ = {
    MINIGAMES
 ============================================================ */
 const MINIGAMES = [
-  { id: 'memory', name: '🧠 Найди пару', url: 'minigame_memory.html', desc: 'Классическая игра на память' },
-  { id: 'speed', name: '⚡ Скоростной клик', url: 'minigame_speed.html', desc: 'Успей кликнуть 50 раз' },
+  { id: 'secret', name: '💻 Секретный терминал', url: 'minigame_secret.html', desc: 'Найди секретный код' },
+  { id: 'matrix', name: '🟢 Взлом Матрицы', url: 'minigame_matrix.html', desc: 'Найди баг в системе' },
+  // ... другие игры
 ];
