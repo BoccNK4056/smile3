@@ -402,7 +402,17 @@ setInterval(() => {
 
     saveState();
     if (typeof renderHeader === 'function') renderHeader();
-    if (typeof render === 'function' && currentTab !== 'games') render(); 
+    if (typeof currentTab !== 'undefined') {
+  if (currentTab === 'games') {
+    // Если мы на вкладке игр — принудительно перерисовываем её, чтобы обновить баланс осколков
+    if (typeof renderGames === 'function') renderGames();
+  } else {
+    // Если на другой вкладке — перерисовываем её (чтобы обновить баланс и смайлы)
+    if (typeof render === 'function') render();
+  }
+} else {
+  if (typeof render === 'function') render();
+}
 
   } catch (e) { console.error('Ошибка наград мини-игр:', e); }
 }, 2000);
