@@ -370,49 +370,55 @@ window.GiveGifts = function(amount = 50) {
 
 
 /* ============================================================
-   ПРИЁМ НАГРАД ОТ МИНИ-ИГР
+   ПРИЁМ НАГРАД ОТ МИНИ-ИГР (Живое обновление)
 ============================================================ */
+let lastShardsBalance = state.shards || 0; // Запоминаем баланс
+
 setInterval(() => {
   try {
+    // 1. Проверяем очередь
     const raw = localStorage.getItem('smile_minigame_queue');
-    if (!raw) return;
-    const queue = JSON.parse(raw);
-    if (!queue || queue.length === 0) return;
-    localStorage.removeItem('smile_minigame_queue');
+    if (raw) {
+      const queue = JSON.parse(raw);
+      if (queue && queue.length > 0) {
+        localStorage.removeItem('smile_minigame_queue');
 
-    for (const action of queue) {
-      if (action.type === 'shards') {
-        state.shards = (state.shards || 0) + action.payload;
-        if (typeof toast === 'function') toast(`🎮 Мини-игра: +${action.payload} 💠 Осколков`);
-      } 
-      else if (action.type === 'smiles') {
-        state.balance += action.payload;
-        if (typeof toast === 'function') toast(`🎮 Мини-игра: +${fmt(action.payload)} ${coinIcon()}`);
-      } 
-      else if (action.type === 'smiley') {
-        if (!state.inventory.includes(action.payload)) {
-          state.inventory.push(action.payload);
-          if (typeof toast === 'function') toast(`🎮 Мини-игра: смайл ${action.payload}`);
+        for (const action of queue) {
+          if (action.type === 'shards') {
+            state.shards = (state.shards || 0) + action.payload;
+            if (typeof toast === 'function') toast(`🎮 Мини-игра: +${action.payload} 💠 Осколков`);
+          } 
+          else if (action.type === 'smiles') {
+            state.balance += action.payload;
+            if (typeof toast === 'function') toast(`🎮 Мини-игра: +${fmt(action.payload)} ${coinIcon()}`);
+          } 
+          else if (action.type === 'smiley') {
+            if (!state.inventory.includes(action.payload)) {
+              state.inventory.push(action.payload);
+              if (typeof toast === 'function') toast(`🎮 Мини-игра: смайл ${action.payload}`);
+            }
+          }
+          else if (action.type === 'toast') {
+            if (typeof toast === 'function') toast(action.payload);
+          }
         }
-      }
-      else if (action.type === 'toast') {
-        if (typeof toast === 'function') toast(action.payload);
+
+        saveState();
+        if (typeof renderHeader === 'function') renderHeader();
       }
     }
 
-    saveState();
-    if (typeof renderHeader === 'function') renderHeader();
-    if (typeof currentTab !== 'undefined') {
-  if (currentTab === 'games') {
-    // Если мы на вкладке игр — принудительно перерисовываем её, чтобы обновить баланс осколков
-    if (typeof renderGames === 'function') renderGames();
-  } else {
-    // Если на другой вкладке — перерисовываем её (чтобы обновить баланс и смайлы)
-    if (typeof render === 'function') render();
-  }
-} else {
-  if (typeof render === 'function') render();
-}
+    // 2. Если мы на вкладке "Игры" и баланс осколков изменился — перерисовываем
+    if (typeof currentTab !== 'undefined' && currentTab === 'games') {
+      if (state.shards !== lastShardsBalance) {
+        lastShardsBalance = state.shards;
+        if (typeof renderGames === 'function') renderGames(); // Принудительный рендер
+      }
+    } else {
+      lastShardsBalance = state.shards; // Синхронизируем, если мы не в играх
+    }
 
-  } catch (e) { console.error('Ошибка наград мини-игр:', e); }
-}, 2000);
+  } catch (e) { 
+    console.error('Ошибка наград мини-игр:', e); 
+  }
+}, 1000); // Проверяем каждую секунду
