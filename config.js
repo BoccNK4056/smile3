@@ -501,5 +501,5 @@ const SHARDS_SHOP = [
 const SOUNDS_SHOP = [
   { id: 'sound_click', name: 'Стандартный клик', file: 'click', price: 0, default: true },
   { id: 'sound_waterdrop', name: 'Капелька', file: 'waterdrop', price: 50 },
-  { id: 'sound_custom', name: 'Мой звук (MP3)', file: 'my_click.mp3', price: 100 },
+  { id: 'sound_custom', name: 'Hey whats up? Aaaaaaaaaaaa', file: 'woohoo.mp3', price: 276340562763 },
 ];
