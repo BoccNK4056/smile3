@@ -196,6 +196,7 @@ function renderAdmin(container) {
   html.push(`<div class="admin-row"><span>Запустить глюк</span><button class="btn" id="admGlitch">Запустить</button></div>`);
   html.push(`<div class="admin-row"><span>Сбросить intro</span><button class="btn" id="admIntro">Сброс</button></div>`);
   html.push(`<div class="admin-row"><span>Сброс сохранения</span><button class="btn danger" id="admReset">Сброс</button></div>`);
+  html.push(`<div class="admin-row"><span>Все звуки</span><button class="btn" id="admSounds">Дать</button></div>`);
 
   html.push(`</div>`);
   container.innerHTML = html.join('');
@@ -266,6 +267,14 @@ function renderAdmin(container) {
     toast('Выдано ВСЁ');
     renderHeader(); saveState();
   });
+
+document.getElementById('admSounds').addEventListener('click', () => {
+  for (const snd of SOUNDS_SHOP) {
+    if (!state.soundsOwned.includes(snd.id)) state.soundsOwned.push(snd.id);
+  }
+  toast('🔊 Выданы все звуки');
+  saveState();
+});
 
   document.getElementById('admStar').addEventListener('click', () => {
     state.hasStar = true;
@@ -346,6 +355,13 @@ window.GiveAll = function() {
   // 7. Даём Звезду и 1 000 000 конфет
   state.hasStar = true;
   if (state.halloween) state.halloween.candy += 1000000;
+
+  // Выдаём все звуки
+if (typeof SOUNDS_SHOP !== 'undefined') {
+  for (const snd of SOUNDS_SHOP) {
+    if (!state.soundsOwned.includes(snd.id)) state.soundsOwned.push(snd.id);
+  }
+}
 
   // 8. Сохраняем и перерисовываем
   saveState();
