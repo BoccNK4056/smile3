@@ -319,7 +319,14 @@ function buyDailyShopItem(index) {
   } else if (item.type === 'stuff') {
     if (!state.stuffs[item.stuffId]) state.stuffs[item.stuffId] = true;
     else state.balance += item.price;
+  } else if (item.type === 'sound') {
+  if (!state.soundsOwned.includes(item.soundId)) {
+    state.soundsOwned.push(item.soundId);
   }
+  const snd = SOUNDS_SHOP.find(s => s.id === item.soundId);
+  if (snd) state.activeSound = snd.file;
+  if (typeof playClickSound === 'function') playClickSound();
+}
 
   vibrateNotification('success');
   if (typeof currentTab !== 'undefined' && currentTab === 'daily-shop') renderDailyShop();
