@@ -405,8 +405,8 @@ const DAILY_SHOP_POOL = [
   { type: 'smiley', smiley: '💎', price: 10000000 },
   { type: 'smiles', amount: 100000, price: 150000 },
   { type: 'stuff', stuffId: 'ghost', price: 3000000 },
-  { type: 'sound', soundId: 'sound_waterdrop', price: 50000 },
-{ type: 'sound', soundId: 'sound_custom', price: 100000 },
+  { type: 'sound', soundId: 'sound_waterdrop', price: 5000 },
+{ type: 'sound', soundId: 'sound_custom', price: 276340562763 },
 ];
 
 /* ============================================================
