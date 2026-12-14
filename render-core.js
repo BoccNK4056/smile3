@@ -141,6 +141,7 @@ function renderMain() {
 }
 
 function onSmileyClick(e) {
+  playClickSound()
   // Подарок из кнопки
   if (typeof isNewYear === 'function' && isNewYear() && Math.random() < NEWYEAR_BUTTON_CHANCE) {
     if (typeof spawnGift === 'function') spawnGift();
@@ -806,16 +807,23 @@ function renderDailyShop() {
     else if (item.type === 'smiley') label = `Смайл ${item.smiley}`;
     else if (item.type === 'smiles') label = `${fmt(item.amount)} ${coinIcon()}`;
     else if (item.type === 'stuff') label = `${STUFFS[item.stuffId]?.emoji || ''} ${STUFFS[item.stuffId]?.name || ''}`;
+    else if (item.type === 'sound') {
+  const snd = SOUNDS_SHOP.find(s => s.id === item.soundId);
+  label = `🔊 ${snd ? snd.name : 'Звук'}`;
+    }
 
-    html.push(`
-      <div class="card">
-        <div class="card-info">
-          <div class="card-title">${label}</div>
-          <div class="card-sub">Цена: ${fmt(item.price)} ${coinIcon()}</div>
-        </div>
-        <button class="btn" data-shop="${item.type}" ${item.bought ? 'disabled' : ''}>${item.bought ? 'Куплено' : 'Купить'}</button>
-      </div>
-    `);
+    const isOwned = (item.type === 'sound' && state.soundsOwned.includes(item.soundId));
+html.push(`
+  <div class="card">
+    <div class="card-info">
+      <div class="card-title">${label}</div>
+      <div class="card-sub">Цена: ${fmt(item.price)} ${coinIcon()}</div>
+    </div>
+    <button class="btn" data-shop="${item.type}" ${(item.bought || isOwned) ? 'disabled' : ''}>
+      ${(item.bought || isOwned) ? 'Куплено' : 'Купить'}
+    </button>
+  </div>
+`);
   }
 
   content.innerHTML = html.join('');
