@@ -37,6 +37,9 @@ function defaultState() {
     compensationClaimed: false,
     compensationAmount: 0,
     compensationShown: false,
+    soundEnabled: true,
+    activeSound: 'click',
+    soundsOwned: ['sound_click'],
 
     stats: {
       clicks: 0, upgrades: 0, cases: 0,
@@ -210,6 +213,9 @@ function migrate(s) {
   }
 
   if (typeof merged.vibrateEnabled !== 'boolean') merged.vibrateEnabled = true;
+  if (typeof merged.soundEnabled !== 'boolean') merged.soundEnabled = true;
+  if (typeof merged.activeSound !== 'string') merged.activeSound = 'click';
+  if (!Array.isArray(merged.soundsOwned)) merged.soundsOwned = ['sound_click'];
   if (typeof merged.introSeen !== 'boolean') merged.introSeen = true;
   if (typeof merged.compensationClaimed !== 'boolean') merged.compensationClaimed = false;
   if (typeof merged.compensationAmount !== 'number') merged.compensationAmount = 0;
