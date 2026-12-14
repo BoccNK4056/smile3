@@ -317,6 +317,31 @@ function renderSettings() {
   /* Эльф */
   html.push(`<div class="section-title" style="margin-top:14px">🧝 Эльф</div>`);
   html.push(`<div class="toggle-row"><div><div class="card-title">Эльф на экране</div></div><div class="toggle ${state.elfEnabled ? 'on' : ''}" id="elfToggleSettings"></div></div>`);
+  
+  /* Звук */
+html.push(`<div class="section-title" style="margin-top:14px">🔊 Звук</div>`);
+html.push(`<div class="toggle-row"><div><div class="card-title">Звуки клика</div></div><div class="toggle ${state.soundEnabled ? 'on' : ''}" id="soundToggle"></div></div>`);
+
+/* Выбор звука (из купленных) */
+html.push(`<div class="section-title" style="margin-top:14px">🎵 Выбор звука</div>`);
+const ownedSounds = SOUNDS_SHOP.filter(s => state.soundsOwned.includes(s.id));
+if (ownedSounds.length === 0) {
+  html.push(`<div class="empty-msg">Нет купленных звуков.</div>`);
+} else {
+  for (const snd of ownedSounds) {
+    const active = state.activeSound === snd.file;
+    html.push(`
+      <div class="card">
+        <div class="card-info">
+          <div class="card-title">🔊 ${snd.name} ${active ? '· активен' : ''}</div>
+        </div>
+        <button class="btn" data-sound-select="${snd.id}" ${active ? 'disabled' : ''}>
+          ${active ? 'Выбран' : 'Выбрать'}
+        </button>
+      </div>
+    `);
+  }
+}
 
   /* Темы */
   html.push(`<div class="section-title" style="margin-top:14px">🎨 Темы</div><div class="theme-grid">`);
@@ -360,6 +385,27 @@ function renderSettings() {
     if (typeof renderStuffOnScreen === 'function') renderStuffOnScreen();
     saveState();
   });
+
+  const soundT = document.getElementById('soundToggle');
+if (soundT) soundT.addEventListener('click', () => {
+  state.soundEnabled = !state.soundEnabled;
+  soundT.classList.toggle('on', state.soundEnabled);
+  if (state.soundEnabled && typeof playClickSound === 'function') playClickSound();
+  saveState();
+});
+
+content.querySelectorAll('[data-sound-select]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const id = btn.dataset.soundSelect;
+    const snd = SOUNDS_SHOP.find(s => s.id === id);
+    if (!snd) return;
+    state.activeSound = snd.file;
+    toast(`🔊 Звук: ${snd.name}`);
+    if (typeof playClickSound === 'function') playClickSound();
+    saveState();
+    renderSettings();
+  });
+});
 
   content.querySelectorAll('[data-theme]').forEach(el => {
     el.addEventListener('click', () => {
