@@ -405,6 +405,8 @@ const DAILY_SHOP_POOL = [
   { type: 'smiley', smiley: '💎', price: 10000000 },
   { type: 'smiles', amount: 100000, price: 150000 },
   { type: 'stuff', stuffId: 'ghost', price: 3000000 },
+  { type: 'sound', soundId: 'sound_waterdrop', price: 50000 },
+{ type: 'sound', soundId: 'sound_custom', price: 100000 },
 ];
 
 /* ============================================================
@@ -490,4 +492,14 @@ const SHARDS_SHOP = [
   { id: 'sh_boost', type: 'boost', boostId: 'click5', price: 5, label: '⚡ Буст ×5 клик' },
   { id: 'sh_smiley', type: 'smiley', smiley: '=)', price: 50, label: 'Смайл =)' },
   { id: 'sh_smiles', type: 'smiles', amount: 100000, price: 10, label: '💰 100 000 смайлов' },
+];
+
+
+/* ============================================================
+   ЗВУКИ
+============================================================ */
+const SOUNDS_SHOP = [
+  { id: 'sound_click', name: 'Стандартный клик', file: 'click', price: 0, default: true },
+  { id: 'sound_waterdrop', name: 'Капелька', file: 'waterdrop', price: 50 },
+  { id: 'sound_custom', name: 'Мой звук (MP3)', file: 'my_click.mp3', price: 100 },
 ];
